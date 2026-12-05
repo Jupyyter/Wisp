@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+build
+*.log
+.env
+.env.local
+.env.*.local
+data/
+public/widget.js
+tsconfig.tsbuildinfo
+next-env.d.ts
+.DS_Store

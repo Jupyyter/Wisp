@@ -1,0 +1,22 @@
+# Wisp — web app
+
+Next.js 16 (App Router, Cache Components), TypeScript, Tailwind v4, Drizzle ORM, Better Auth, Vercel AI SDK, Stripe, nodemailer.
+
+See the [root README](../README.md) for setup. Configuration lives in the **repo-root `.env`** (not in this folder); the npm scripts load it through `scripts/with-env.mjs`.
+
+```bash
+npm install
+npm run db:migrate      # apply ./drizzle migrations
+npm run dev             # also builds public/widget.js
+npm run typecheck && npm run lint
+npm run db:generate     # new migration after editing src/lib/db/schema.ts
+```
+
+Layout:
+
+- `src/app` — routes. `app/*` is the dashboard, `api/v1/*` the public API, `api/internal/*` the worker API, `api/billing/*` Stripe.
+- `src/app/globals.css` — design tokens for light and dark mode. Components use the semantic classes (`bg-surface`, `text-fg-2`, `border-line`…), never raw colours.
+- `src/components/ui` — shared primitives (Button, Input, Card, Modal, Toast, CodeBlock, ThemeToggle).
+- `src/lib/ai` — embeddings, retrieval, model providers (incl. mock), the SSE chat pipeline.
+- `src/lib/billing.ts`, `src/lib/mail.ts`, `src/lib/jobs.ts`, `src/lib/env.ts` — billing, email, ingest jobs, configuration.
+- `src/widget` — the embeddable widget (built by `scripts/build-widget.mjs`).

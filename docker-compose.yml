@@ -1,0 +1,69 @@
+name: wisp
+
+# Configuration lives in ONE file: .env (copy .env.example to .env).
+# Every variable in it is passed to the web and worker containers; the few
+# values below are the only ones Docker has to override.
+#
+# After editing .env run `docker compose up -d` again. Restarting a container
+# from Docker Desktop does NOT re-read .env.
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: wisp
+      POSTGRES_PASSWORD: wisp
+      POSTGRES_DB: wisp
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wisp -d wisp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: ./web
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside Docker the database is the `db` service, not localhost.
+      DATABASE_URL: postgres://wisp:wisp@db:5432/wisp
+      UPLOAD_DIR: /app/data/uploads
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads:/app/data/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    build: ./services/worker
+    depends_on:
+      web:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # The worker talks to the app over the Docker network. Set
+      # WORKER_APP_URL=http://host.docker.internal:3000 in .env to point a
+      # dockerised worker at `npm run dev` running on your machine.
+      APP_URL: ${WORKER_APP_URL:-http://web:3000}
+    ports:
+      - "8090:8090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  pgdata:
+  uploads:
