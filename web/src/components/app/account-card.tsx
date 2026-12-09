@@ -158,7 +158,7 @@ export function AccountCard({ name, email, emailVerified, image, hasPassword, co
             </form>
           ) : (
             <div className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-medium text-fg" data-account-name>
+              <span className="truncate text-[15px] font-[600] text-fg" data-account-name>
                 {name}
               </span>
               <button
@@ -186,7 +186,7 @@ export function AccountCard({ name, email, emailVerified, image, hasPassword, co
       </div>
 
       <div>
-        <h4 className="mb-1 text-xs font-medium uppercase tracking-wide text-fg-4">Sign-in methods</h4>
+        <h3 className="mb-2 text-sm font-[600] text-fg">Sign-in methods</h3>
         <div className="divide-y divide-line">
           <div className={row} data-method="password">
             <div className="flex min-w-0 items-center gap-2.5">

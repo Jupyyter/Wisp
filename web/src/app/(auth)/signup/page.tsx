@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
+import { socialProviders } from "@/lib/env";
 import { toPlanId } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -12,7 +14,7 @@ export default function SignupPage({ searchParams }: { searchParams: SearchParam
     <>
       <h1 className="title text-[1.75rem] text-fg">Create your workspace</h1>
       <p className="mb-7 mt-2 text-[15px] leading-relaxed text-fg-3">A bot is created for you the moment you sign up.</p>
-      {/* The chosen plan comes from the URL (?plan=pro), which is request data. */}
+      {/* The chosen plan comes from the URL (?plan=pro), and the Google/GitHub buttons from .env: both are read per request. */}
       <Suspense fallback={<AuthForm mode="signup" />}>
         <SignupForm searchParams={searchParams} />
       </Suspense>
@@ -22,5 +24,6 @@ export default function SignupPage({ searchParams }: { searchParams: SearchParam
 
 async function SignupForm({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
-  return <AuthForm mode="signup" plan={toPlanId(typeof sp.plan === "string" ? sp.plan : null)} />;
+  await connection();
+  return <AuthForm mode="signup" plan={toPlanId(typeof sp.plan === "string" ? sp.plan : null)} providers={socialProviders()} />;
 }

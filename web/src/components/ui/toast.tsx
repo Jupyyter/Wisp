@@ -40,7 +40,7 @@ export const toast = {
 const icons = {
   success: <CheckCircle2 className="size-4 text-frame-ok" />,
   error: <AlertTriangle className="size-4 text-frame-danger" />,
-  info: <Info className="size-4 text-brand-300" />,
+  info: <Info className="size-4 text-frame-accent" />,
 };
 
 export function Toaster() {

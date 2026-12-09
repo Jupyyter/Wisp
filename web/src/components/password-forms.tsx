@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { reloadTo } from "@/lib/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -87,7 +87,6 @@ function useResetParams() {
 }
 
 export function ResetPasswordForm() {
-  const router = useRouter();
   const { ready, token, invalid } = useResetParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,7 +126,8 @@ export function ResetPasswordForm() {
       );
       return;
     }
-    router.push("/login?reset=done");
+    // Every session was revoked by the reset: start the sign-in page from a clean slate.
+    reloadTo("/login?reset=done");
   }
 
   return (

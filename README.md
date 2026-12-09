@@ -20,15 +20,19 @@ Wisp is a multi-tenant SaaS that turns a company's PDFs, web pages and notes int
 | --- | --- |
 | ![Overview](docs/screenshots/overview.png) | ![API reference](docs/screenshots/api-docs.png) |
 
+| Sign in — Google, GitHub or email | A source — every passage that was indexed |
+| --- | --- |
+| ![Sign in](docs/screenshots/sign-in.png) | ![Source](docs/screenshots/source-detail.png) |
+
 ## What it does
 
-- **Knowledge base** — upload many PDFs / `.txt` / `.md` files at once, add web pages (Google Docs links included) or paste text. A Go worker extracts the text, chunks it with overlap and page numbers, embeds it and stores vectors in PostgreSQL + pgvector. Select rows to re-index or delete in bulk.
+- **Knowledge base** — upload many PDFs / `.txt` / `.md` files at once, add web pages (Google Docs links included) or paste text. A Go worker extracts the text, chunks it with overlap and page numbers, embeds it and stores vectors in PostgreSQL + pgvector. Select rows to re-index or delete in bulk; open a source to read every passage that was indexed and the original file.
 - **RAG chat with citations** — every answer is grounded in the top-k chunks by cosine similarity; citations carry the source, page and score. The playground shows the retrieved context next to each answer, draws a thread from each citation to its passage, and tells apart what was cited from what was only retrieved.
 - **Human handoff** — the model gets a `request_human` tool. Escalated conversations land in the inbox and the team is emailed; agents reply from the dashboard and the widget picks replies up live. The bot stays silent while a human owns the thread, and the transcript shows where it changed hands.
 - **Embeddable widget** — `<script src=".../widget.js" data-bot-key="wsp_pk_…">`. 17 KB, framework-free, Shadow DOM, streaming, light/dark (`data-theme="auto"` follows the host page). Under each answer it lists the sources that answer cites; pressing one opens the passage.
 - **Public API** — `POST /api/v1/chat` streams Server-Sent Events; `wsp_sk_` API keys (hashed); CORS with per-bot allowed origins. Reference at `/docs`.
-- **Billing** — Free and Pro plans, usage meters and enforced quotas. "Adjust plan" runs Stripe Checkout (test mode works), schedules downgrades at period end, or — without Stripe keys — switches instantly in a clearly labelled demo mode.
-- **Accounts** — email + password, forgot/reset password by email (SMTP), sessions revoked on reset.
+- **Billing** — Free and Pro plans, usage meters and enforced quotas. "Adjust plan" runs Stripe Checkout (a test key is all it needs), confirms the payment on return, schedules downgrades at period end and lists invoices. `BILLING_DEMO=true` switches plans instantly without Stripe, in a clearly labelled demo mode.
+- **Accounts** — email + password with a confirmation link (an account only works once its owner has opened the link sent to the address), "Continue with Google / GitHub", connecting or disconnecting those under Settings, forgot/reset password by email (SMTP), sessions revoked on reset.
 - **Light and dark mode** — one token-based design system across marketing pages, dashboard, docs, emails and widget; no flash on load. Typefaces are bundled, so nothing is fetched from a font service.
 - **Mock mode** — runs end to end with **no API keys**: deterministic hashing embeddings and an extractive answerer exercise every code path.
 - **Evals** — `node evals/run.mjs` scores retrieval hit-rate, top-1 precision, keyword correctness, handoff accuracy, abstention and latency.
@@ -39,7 +43,7 @@ Wisp ties every answer to the passage it came from, so the interface is built ar
 
 - A citation is a small numbered ring; in the playground a thread runs from the ring under an answer to the passage it points at.
 - A conversation is a thread too. It is **iris** while the assistant holds it and turns **ember** at the message where a person takes over.
-- The product sits on a **night frame** (the rail, the hero, code panels, toasts); each page is a light or dark stage set into it.
+- The product sits on a **frame** (the rail, the hero, the header and footer): lavender in the light theme, night in the dark one. Each page is a stage set into it, and the whole site changes theme together.
 - Two voices in type: **SUSE** for everything Wisp says, **Literata** (a book serif) for passages quoted from your documents. Geist Mono is for code only.
 
 All of it comes from the tokens in `web/src/app/globals.css`; the widget takes its accent from the bot's settings and keeps ember for the human.
@@ -104,9 +108,11 @@ EMBEDDING_PROVIDER=mock          # free, keyword-level matching — fine for dem
 
 After switching the embedding provider, sources indexed under the old one are flagged **Re-index needed** in the knowledge base (and ignored by search until you re-index them), because vectors from different models cannot be compared.
 
-### Email (password reset, handoff notifications)
+### Email (confirming new accounts, password reset, handoff notifications)
 
-Any SMTP server works. Without SMTP settings, emails are printed to the server log (so "forgot password" is still testable: the reset link appears in `docker compose logs web`).
+Any SMTP server works. Without SMTP settings, emails are printed to the server log (so sign-up and "forgot password" are still testable: the confirmation and reset links appear in `docker compose logs web`).
+
+A new account can't be used until its owner opens the confirmation link (valid 24 hours). Signing in before that sends a fresh link. Signing up with an address that already has an account changes nothing and emails the owner instead, and opening a password-reset link also confirms the address. Accounts created before this version start unconfirmed: their next sign-in sends them a link.
 
 With Gmail:
 
@@ -124,22 +130,35 @@ EMAIL_FROM=Wisp <you@gmail.com>
 
 Personal Gmail accounts can send about 500 emails a day, which is plenty for a demo. For a real product use a transactional provider (Resend, Postmark, Brevo…) — they all offer SMTP credentials that go in the same five variables.
 
+### Sign in with Google and GitHub (optional)
+
+A button appears on the sign-in and sign-up pages once both values of a provider are in `.env`. Register these callback addresses with the provider:
+
+```
+http://localhost:3000/api/auth/callback/google
+http://localhost:3000/api/auth/callback/github
+```
+
+- **Google:** https://console.cloud.google.com/apis/credentials → **Create credentials → OAuth client ID**, type **Web application**. Authorized JavaScript origin `http://localhost:3000`, redirect URI the Google address above. Put the client id and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+- **GitHub:** https://github.com/settings/developers → **New OAuth App**. Homepage `http://localhost:3000`, callback the GitHub address above. Put the client id and a generated secret in `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+
+Restart after changing them. Google and GitHub vouch for the email address, so those accounts skip the confirmation link. **Settings → Your account** shows how someone can sign in and connects or disconnects Google and GitHub (the last remaining way to sign in can't be removed).
+
 ### Stripe (test mode — free)
 
-Without Stripe keys the app runs **demo billing**: "Adjust plan" switches plans instantly and nothing is charged. To use real Stripe Checkout with test cards:
+The Stripe **test secret key** is the only thing needed to try the whole payment flow. Nothing is really charged.
 
-1. In the Stripe dashboard switch to **Test mode** (or a Sandbox), create a product **Wisp Pro** with a recurring price (e.g. $29 / month) and copy the price id (`price_…`).
-2. Copy the test secret key (`sk_test_…`) from the dashboard's API keys page.
-3. Webhooks: install the [Stripe CLI](https://docs.stripe.com/stripe-cli), run `stripe login`, then `stripe listen --forward-to localhost:3000/api/billing/webhook` and copy the printed `whsec_…`.
-4. Add to `.env` and restart:
+1. Copy the test secret key (`sk_test_…`) from https://dashboard.stripe.com/test/apikeys into `.env` and restart:
 
 ```bash
 STRIPE_SECRET_KEY=sk_test_...
-STRIPE_PRICE_PRO=price_...
-STRIPE_WEBHOOK_SECRET=whsec_...
 ```
 
-5. **Billing → Adjust plan → Pro → Continue to checkout**, pay with `4242 4242 4242 4242`, any future date, any CVC. The webhook flips the workspace to Pro. Choosing Free afterwards schedules the downgrade for the end of the period; **Invoices & payment** opens Stripe's Customer Portal.
+2. **Billing → Adjust plan → Pro → Continue to checkout**, pay with `4242 4242 4242 4242`, any future date, any CVC. Back from Checkout the payment is checked with Stripe and the workspace is Pro straight away; the $29/month price is created in your Stripe account on first use. Choosing Free afterwards schedules the downgrade for the end of the period; **Invoices & payment** opens Stripe's Customer Portal, and the billing page lists the invoices.
+
+Without a Stripe key, "Adjust plan" explains how to connect it. `BILLING_DEMO=true` instead switches plans instantly without any payment (a demo Pro plan goes back to Free once demo billing is turned off).
+
+Optional: `STRIPE_PRICE_PRO=price_…` to use a price of your own (required with a live key), and `STRIPE_WEBHOOK_SECRET` with `stripe listen --forward-to localhost:3000/api/billing/webhook` ([Stripe CLI](https://docs.stripe.com/stripe-cli)) to receive renewals and failed payments while running locally.
 
 In production, add `https://your-domain/api/billing/webhook` as a webhook endpoint in the dashboard with the events `checkout.session.completed`, `customer.subscription.created/updated/deleted` and `invoice.payment_failed`.
 
@@ -156,8 +175,9 @@ In production, add `https://your-domain/api/billing/webhook` as a webhook endpoi
 | `CHAT_MODEL` | provider default | e.g. `claude-haiku-5-5`, `gpt-4.1-mini` |
 | `EMBEDDING_PROVIDER` / `EMBEDDING_MODEL` | `mock` / `text-embedding-3-small` | Vector search |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `EMAIL_FROM` | — | Outgoing email |
-| `STRIPE_SECRET_KEY` `STRIPE_PRICE_PRO` `STRIPE_WEBHOOK_SECRET` | — | Stripe Billing |
-| `BILLING_DEMO` | `true` | Set `false` to disable demo plan switching when Stripe is not configured |
+| `GOOGLE_CLIENT_ID` `GOOGLE_CLIENT_SECRET` `GITHUB_CLIENT_ID` `GITHUB_CLIENT_SECRET` | — | "Continue with Google / GitHub" |
+| `STRIPE_SECRET_KEY` `STRIPE_PRICE_PRO` `STRIPE_WEBHOOK_SECRET` | — | Stripe Billing (the secret key alone is enough in test mode) |
+| `BILLING_DEMO` | `false` | `true` switches plans instantly without payment while no Stripe key is set |
 | `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` | — | Proxies or OpenAI-compatible servers (Ollama, LM Studio) |
 | `WORKER_APP_URL` | `http://web:3000` | Where a dockerised worker reaches the app |
 | `WORKER_CONCURRENCY`, `EMBED_CONCURRENCY`, `EMBED_BATCH_SIZE` | 2, 4, 32 | Worker tuning |

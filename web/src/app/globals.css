@@ -10,7 +10,8 @@
    colours, so light and dark mode stay consistent everywhere.
 
    The palette has three roles:
-     frame  the night canvas the product sits on (app rail, hero, code)
+     frame  the canvas the product sits on (app rail, hero, header, footer):
+            a lavender tint in the light theme, night in the dark one
      iris   the assistant, and everything Wisp does by itself
      ember  a person: handoffs, agent replies, anything waiting for a human
    Passages quoted from sources are set in the serif and marked in lilac.   */
@@ -18,17 +19,19 @@
 :root {
   color-scheme: light;
 
-  --frame: #150f3d;
-  --frame-2: #211958;
-  --frame-3: #2e2473;
-  --frame-line: rgb(214 204 255 / 0.16);
-  --frame-fg: #f4f1ff;
-  --frame-fg-2: #c3baef;
-  --frame-fg-3: #948bc8;
-  /* Status colours bright enough for the frame (same in both themes). */
-  --frame-ok: #5fe0a8;
-  --frame-danger: #ff8f9a;
-  --frame-human: #ff9a78;
+  --frame: #ebe7fb;
+  --frame-2: #ded8f7;
+  --frame-3: #cfc6f2;
+  --frame-line: rgb(29 21 71 / 0.1);
+  --frame-fg: #1d1547;
+  --frame-fg-2: #453c70;
+  --frame-fg-3: #655d8f;
+  /* Status colours that read on the frame. */
+  --frame-ok: #0a7a52;
+  --frame-danger: #b8202f;
+  --frame-human: #b03f0c;
+  /* The iris used for marks, knots and the active item on the frame. */
+  --frame-accent: #5b3df0;
 
   --bg: #f8f7fe;
   --surface: #ffffff;
@@ -82,18 +85,17 @@
   --info-line: #cdc3ff;
   --info-text: #4a2bd9;
 
-  /* Code panels are night in both themes. */
-  --code-bg: #150f3d;
-  --code-head: #1d1650;
-  --code-fg: #e9e5ff;
-  --code-muted: #a99fde;
-  --code-line: rgb(214 204 255 / 0.14);
-  --tok-tag: #b9adff;
-  --tok-attr: #7fd6ec;
-  --tok-str: #8fe3b6;
-  --tok-num: #ffb38f;
-  --tok-com: #8279b8;
-  --tok-key: #ff9fcf;
+  --code-bg: #f3f0fd;
+  --code-head: #ebe7fb;
+  --code-fg: #1d1547;
+  --code-muted: #5f5789;
+  --code-line: rgb(29 21 71 / 0.1);
+  --tok-tag: #4a2bd9;
+  --tok-attr: #0a6f8c;
+  --tok-str: #0a7a52;
+  --tok-num: #b03f0c;
+  --tok-com: #7a72a6;
+  --tok-key: #b01f6c;
 
   --overlay: rgb(21 15 61 / 0.55);
   --elev-soft: 0 1px 2px rgb(21 15 61 / 0.06);
@@ -111,6 +113,10 @@
   --frame-fg: #f1eeff;
   --frame-fg-2: #b9b0e3;
   --frame-fg-3: #8a81ba;
+  --frame-ok: #5fe0a8;
+  --frame-danger: #ff8f9a;
+  --frame-human: #ff9a78;
+  --frame-accent: #b9adff;
 
   --bg: #16113a;
   --surface: #1d1746;
@@ -164,7 +170,15 @@
 
   --code-bg: #0c0823;
   --code-head: #130d30;
+  --code-fg: #e9e5ff;
+  --code-muted: #a99fde;
   --code-line: rgb(214 204 255 / 0.12);
+  --tok-tag: #b9adff;
+  --tok-attr: #7fd6ec;
+  --tok-str: #8fe3b6;
+  --tok-num: #ffb38f;
+  --tok-com: #8279b8;
+  --tok-key: #ff9fcf;
 
   --overlay: rgb(4 2 14 / 0.7);
   --elev-soft: 0 1px 2px rgb(0 0 0 / 0.3);
@@ -172,12 +186,14 @@
   --elev-glow: 0 40px 90px -36px rgb(0 0 0 / 0.85);
 }
 
-/* Anything sitting on the night frame: focus rings and scrollbars have to read on dark.
+/* Anything sitting on the frame. In the dark theme, focus rings have to read on night.
    A menu or dialog that opens from the frame but has a page surface goes back with .on-stage. */
 .on-frame {
+  scrollbar-color: var(--frame-3) transparent;
+}
+[data-theme="dark"] .on-frame {
   --brand-ring: rgb(190 178 255 / 0.55);
   --focus: #b9adff;
-  scrollbar-color: var(--frame-3) transparent;
 }
 .on-stage {
   --brand-ring: var(--ring);
@@ -200,6 +216,7 @@
   --color-frame-ok: var(--frame-ok);
   --color-frame-danger: var(--frame-danger);
   --color-frame-human: var(--frame-human);
+  --color-frame-accent: var(--frame-accent);
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);

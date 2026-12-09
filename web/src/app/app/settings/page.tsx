@@ -1,22 +1,39 @@
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
+import { AccountCard } from "@/components/app/account-card";
 import { ApiKeys } from "@/components/app/api-keys";
+import type { SocialProviderId } from "@/components/social-buttons";
 import { BotSettingsForm } from "@/components/app/bot-settings-form";
 import { Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Code, Notice } from "@/components/ui/input";
 import { billingMode } from "@/lib/billing";
 import { db, schema } from "@/lib/db";
-import { configSummary, configWarnings, env } from "@/lib/env";
+import { configSummary, configWarnings, env, socialProviders } from "@/lib/env";
 import { requireContext } from "@/lib/session";
 import { embedSnippet } from "@/lib/snippet";
 
-export default async function SettingsPage() {
-  const { workspace, bot } = await requireContext();
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const isSocial = (id: string): id is SocialProviderId => id === "google" || id === "github";
+
+export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { user, workspace, bot } = await requireContext();
+  const sp = await searchParams;
   const keys = await db.query.apiKeys.findMany({
     where: eq(schema.apiKeys.workspaceId, workspace.id),
     orderBy: [desc(schema.apiKeys.createdAt)],
   });
+  // How this person can sign in: a password, and any Google/GitHub accounts connected to them.
+  const accounts = await db
+    .select({ id: schema.account.id, providerId: schema.account.providerId, password: schema.account.password })
+    .from(schema.account)
+    .where(eq(schema.account.userId, user.id));
+  // Back from connecting Google/GitHub: ?connected=google, or ?connect=failed&error=…
+  const flash = {
+    connected: typeof sp.connected === "string" ? sp.connected : null,
+    error: sp.connect === "failed" ? (typeof sp.error === "string" ? sp.error : "unknown") : null,
+  };
 
   const config = configSummary();
   const warnings = configWarnings();
@@ -42,6 +59,22 @@ export default async function SettingsPage() {
                   allowedOrigins: bot.allowedOrigins,
                   handoffEnabled: bot.handoffEnabled,
                 }}
+              />
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Your account" description="Your name, and the ways you can sign in." />
+            <CardBody>
+              <AccountCard
+                name={user.name}
+                email={user.email}
+                emailVerified={user.emailVerified}
+                image={user.image ?? null}
+                hasPassword={accounts.some((a) => a.providerId === "credential" && Boolean(a.password))}
+                connected={accounts.filter((a) => isSocial(a.providerId)).map((a) => ({ provider: a.providerId as SocialProviderId, accountId: a.id }))}
+                available={socialProviders()}
+                flash={flash}
               />
             </CardBody>
           </Card>
@@ -102,7 +135,8 @@ export default async function SettingsPage() {
               <Row label="Chat model" value={config.chatModel} />
               <Row label="Embeddings" value={`${config.embeddingProvider}, ${config.embeddingModel}`} />
               <Row label="Email" value={env.smtpHost ? `SMTP, ${env.smtpHost}` : "not configured (logged)"} />
-              <Row label="Billing" value={billingMode() === "stripe" ? "Stripe" : billingMode() === "demo" ? "demo mode" : "off"} />
+              <Row label="Sign-in" value={config.signIn.replace(/ \+ /g, ", ")} />
+              <Row label="Billing" value={billingMode() === "stripe" ? config.billing.replace(/^stripe/, "Stripe") : billingMode() === "demo" ? "demo mode" : "off (no Stripe key)"} />
             </dl>
             <div className="mt-4 space-y-3">
               {warnings.map((w) => (

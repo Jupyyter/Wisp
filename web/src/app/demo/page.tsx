@@ -29,7 +29,7 @@ export default function DemoPage({ searchParams }: { searchParams: SearchParams 
       <div className="on-frame bg-frame text-frame-fg-2">
         <div className="mx-auto flex min-h-11 max-w-4xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-2 text-[13px]">
           <span className="flex items-center gap-2">
-            <Mark className="size-4 shrink-0 text-brand-300" />
+            <Mark className="size-4 shrink-0 text-frame-accent" />
             Demo site, not a real company. The chat button in the corner is the real Wisp widget.
           </span>
           <Link href="/app" className="inline-flex items-center gap-1.5 font-[550] text-frame-fg hover:underline hover:underline-offset-4">

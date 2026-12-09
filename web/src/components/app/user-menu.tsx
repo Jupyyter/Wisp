@@ -1,19 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronsUpDown, CreditCard, LogOut, Settings } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { reloadTo } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+
+/**
+ * A person's picture (from Google or GitHub) or, without one, their initial in
+ * a ring. Sized by the caller; on the frame by default.
+ */
+export function Avatar({ name, image, className }: { name: string; image?: string | null; className?: string }) {
+  if (image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- provider avatars come from many hosts; no need for next/image here
+      <img src={image} alt="" referrerPolicy="no-referrer" className={cn("size-9 shrink-0 rounded-full object-cover", className)} />
+    );
+  }
+  return (
+    <span
+      className={cn(
+        "flex size-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-frame-accent text-sm font-[650] text-frame-fg",
+        className,
+      )}
+    >
+      {name.trim().slice(0, 1).toUpperCase() || "?"}
+    </span>
+  );
+}
 
 /**
  * Account menu on the night frame.
  *   variant="rail"  full row at the foot of the rail; the menu opens upwards
  *   variant="bar"   avatar only, in the phone top bar; the menu opens downwards
  */
-export function UserMenu({ name, email, workspace, variant = "rail" }: { name: string; email: string; workspace: string; variant?: "rail" | "bar" }) {
-  const router = useRouter();
+export function UserMenu({
+  name,
+  email,
+  image,
+  workspace,
+  variant = "rail",
+}: {
+  name: string;
+  email: string;
+  image?: string | null;
+  workspace: string;
+  variant?: "rail" | "bar";
+}) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -35,17 +69,13 @@ export function UserMenu({ name, email, workspace, variant = "rail" }: { name: s
   async function signOut() {
     setLeaving(true);
     await authClient.signOut().catch(() => {});
-    // Back to the public home page (not the login form).
-    router.push("/");
-    router.refresh();
+    // Back to the public home page (not the login form), as a full page load so
+    // nothing rendered for this session stays around.
+    reloadTo("/");
   }
 
   const item = "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg";
-  const avatar = (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-brand-300 text-sm font-[650] text-frame-fg">
-      {name.slice(0, 1).toUpperCase() || "?"}
-    </span>
-  );
+  const avatar = <Avatar name={name} image={image} />;
 
   return (
     <div ref={ref} className="relative">

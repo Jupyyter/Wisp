@@ -229,7 +229,7 @@ function PlanCard({ plan, href, cta, highlighted }: { plan: "free" | "pro"; href
     <div className={cn("flex flex-col rounded-3xl p-8", highlighted ? "on-frame bg-frame text-frame-fg" : "border border-line bg-surface text-fg")}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg font-[550]">{p.name}</h3>
-        {highlighted && <span className="rounded-full bg-frame-2 px-3 py-1 text-xs font-[550] text-brand-300">Popular</span>}
+        {highlighted && <span className="rounded-full bg-frame-2 px-3 py-1 text-xs font-[550] text-frame-accent">Popular</span>}
       </div>
       <div className="mt-5 flex items-baseline gap-1.5">
         <span className="text-[3.5rem] font-light leading-none tracking-[-0.035em] tabular-nums">${p.priceMonthly}</span>
@@ -239,7 +239,7 @@ function PlanCard({ plan, href, cta, highlighted }: { plan: "free" | "pro"; href
       <ul className={cn("mt-7 flex-1 space-y-3 border-t pt-6 text-[15px]", highlighted ? "border-frame-line text-frame-fg-2" : "border-line text-fg-2")}>
         {p.features.map((f) => (
           <li key={f} className="flex items-start gap-2.5">
-            <Check className={cn("mt-1 size-4 shrink-0", highlighted ? "text-brand-300" : "text-brand-text")} strokeWidth={2.25} aria-hidden /> {f}
+            <Check className={cn("mt-1 size-4 shrink-0", highlighted ? "text-frame-accent" : "text-brand-text")} strokeWidth={2.25} aria-hidden /> {f}
           </li>
         ))}
       </ul>
@@ -258,8 +258,8 @@ function PlanCard({ plan, href, cta, highlighted }: { plan: "free" | "pro"; href
 function HeroScene() {
   return (
     <div className="relative mx-auto grid w-full max-w-[26rem] gap-y-10 sm:max-w-none sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-20 lg:col-span-7">
-      <ThreadLink from='[data-scene="answer"]' to='[data-scene="passage"]' animate delay={1.9} className="hidden text-brand-300 sm:block" />
-      <ThreadLink from='[data-scene="answer-below"]' to='[data-scene="passage-above"]' animate delay={1.9} className="text-brand-300 sm:hidden" />
+      <ThreadLink from='[data-scene="answer"]' to='[data-scene="passage"]' animate delay={1.9} className="hidden text-frame-accent sm:block" />
+      <ThreadLink from='[data-scene="answer-below"]' to='[data-scene="passage-above"]' animate delay={1.9} className="text-frame-accent sm:hidden" />
 
       {/* The widget, as a visitor sees it */}
       <div className="on-stage relative rounded-3xl bg-surface text-fg sm:translate-y-6">
@@ -299,8 +299,8 @@ function HeroScene() {
           </span>
         </div>
         {/* where the thread leaves the widget */}
-        <span data-scene="answer" className="absolute -right-1.5 top-[57%] hidden size-3 rounded-full border-[1.5px] border-brand-300 bg-frame sm:block" aria-hidden />
-        <span data-scene="answer-below" className="absolute -bottom-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full border-[1.5px] border-brand-300 bg-frame sm:hidden" aria-hidden />
+        <span data-scene="answer" className="absolute -right-1.5 top-[57%] hidden size-3 rounded-full border-[1.5px] border-frame-accent bg-frame sm:block" aria-hidden />
+        <span data-scene="answer-below" className="absolute -bottom-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full border-[1.5px] border-frame-accent bg-frame sm:hidden" aria-hidden />
       </div>
 
       {/* The page it was answered from, on top of the rest of the file */}
@@ -321,11 +321,11 @@ function HeroScene() {
               </span>{" "}
               Monthly plans can be refunded within 14 days.
               {/* where the thread arrives */}
-              <span data-scene="passage" className="absolute -left-[30px] top-5 hidden size-3 rounded-full border-[1.5px] border-brand-300 bg-frame sm:block" aria-hidden />
+              <span data-scene="passage" className="absolute -left-[30px] top-5 hidden size-3 rounded-full border-[1.5px] border-frame-accent bg-frame sm:block" aria-hidden />
             </p>
             <p className="text-fg-3">Refunds are issued to the original payment method and usually appear within 5 to 7 business days.</p>
           </div>
-          <span data-scene="passage-above" className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full border-[1.5px] border-brand-300 bg-frame sm:hidden" aria-hidden />
+          <span data-scene="passage-above" className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full border-[1.5px] border-frame-accent bg-frame sm:hidden" aria-hidden />
         </figure>
       </div>
     </div>

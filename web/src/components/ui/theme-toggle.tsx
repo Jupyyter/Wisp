@@ -1,67 +1,50 @@
 "use client";
 
-import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { THEME_KEY } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-export type ThemePref = "light" | "dark" | "system";
-const KEY = THEME_KEY;
+export type Theme = "light" | "dark";
 
 const listeners = new Set<() => void>();
 
-function readPref(): ThemePref {
-  try {
-    const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "system";
-  } catch {
-    return "system";
-  }
+/** The theme on the page right now (the head script has already applied the saved one). */
+function readTheme(): Theme {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 }
 
-function applyTheme(pref: ThemePref) {
-  const dark = pref === "dark" || (pref === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-}
-
-export function setThemePref(pref: ThemePref) {
+export function setTheme(theme: Theme) {
   try {
-    if (pref === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, pref);
+    localStorage.setItem(THEME_KEY, theme);
   } catch {}
-  applyTheme(pref);
+  document.documentElement.setAttribute("data-theme", theme);
   for (const l of listeners) l();
 }
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
-  const mq = window.matchMedia("(prefers-color-scheme: dark)");
-  const onSystem = () => {
-    if (readPref() === "system") applyTheme("system");
-  };
+  // Another tab changed the theme: follow it.
   const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
-      applyTheme(readPref());
+    if (e.key === THEME_KEY && (e.newValue === "light" || e.newValue === "dark")) {
+      document.documentElement.setAttribute("data-theme", e.newValue);
       cb();
     }
   };
-  mq.addEventListener("change", onSystem);
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(cb);
-    mq.removeEventListener("change", onSystem);
     window.removeEventListener("storage", onStorage);
   };
 }
 
-const OPTIONS: { id: ThemePref; label: string; icon: typeof Sun }[] = [
+const OPTIONS: { id: Theme; label: string; icon: typeof Sun }[] = [
   { id: "light", label: "Light", icon: Sun },
   { id: "dark", label: "Dark", icon: Moon },
-  { id: "system", label: "System", icon: Monitor },
 ];
 
 /**
- * Theme menu (light / dark / system).
+ * Theme menu (light / dark).
  *   tone       "frame" when the button sits on the night frame
  *   placement  where the menu opens: below (default) or above the button
  *   align      which edge of the button the menu lines up with
@@ -77,7 +60,7 @@ export function ThemeToggle({
   placement?: "down" | "up";
   align?: "right" | "left";
 }) {
-  const pref = useSyncExternalStore(subscribe, readPref, () => "system" as ThemePref);
+  const pref = useSyncExternalStore(subscribe, readTheme, () => "light" as Theme);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -95,7 +78,7 @@ export function ThemeToggle({
     };
   }, [open]);
 
-  const Current = OPTIONS.find((o) => o.id === pref)?.icon ?? Monitor;
+  const Current = pref === "dark" ? Moon : Sun;
 
   return (
     <div ref={ref} className={cn("relative", className)}>
@@ -127,7 +110,7 @@ export function ThemeToggle({
               role="menuitemradio"
               aria-checked={pref === o.id}
               onClick={() => {
-                setThemePref(o.id);
+                setTheme(o.id);
                 setOpen(false);
               }}
               className={cn(

@@ -28,7 +28,7 @@ type Props = {
 
 export function AdjustPlan({ currentPlan, mode, testMode, cancelScheduled, periodEnd, hasCustomer, canManage, initialSelection }: Props) {
   const router = useRouter();
-  const [open, setOpen] = useState(Boolean(initialSelection) && mode !== "off" && canManage);
+  const [open, setOpen] = useState(Boolean(initialSelection) && canManage);
   const [selected, setSelected] = useState<PlanId>(initialSelection ?? currentPlan);
   const [busy, setBusy] = useState(false);
   const [portalBusy, setPortalBusy] = useState(false);
@@ -100,7 +100,7 @@ export function AdjustPlan({ currentPlan, mode, testMode, cancelScheduled, perio
     <>
       <div className="flex flex-wrap items-center gap-2">
         {/* These two sit on the night plan panel (see the billing page). */}
-        <Button variant="inverse" onClick={openDialog} disabled={mode === "off" || !canManage} title={!canManage ? "Only the workspace owner can change the plan" : undefined}>
+        <Button variant="inverse" onClick={openDialog} disabled={!canManage} title={!canManage ? "Only the workspace owner can change the plan" : undefined}>
           <SlidersHorizontal className="size-4" /> Adjust plan
         </Button>
         {mode === "stripe" && hasCustomer && (
@@ -122,7 +122,12 @@ export function AdjustPlan({ currentPlan, mode, testMode, cancelScheduled, perio
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button onClick={apply} loading={busy} disabled={noChange} variant={selected === "free" && !noChange ? "secondary" : "primary"}>
+            <Button
+              onClick={apply}
+              loading={busy}
+              disabled={noChange || (mode === "off" && selected === "pro" && currentPlan === "free")}
+              variant={selected === "free" && !noChange ? "secondary" : "primary"}
+            >
               {confirmLabel}
             </Button>
           </>
@@ -197,6 +202,12 @@ export function AdjustPlan({ currentPlan, mode, testMode, cancelScheduled, perio
           {mode === "demo" && (
             <Notice tone="info" className="text-[13px]">
               <strong>Demo billing.</strong> Stripe isn&apos;t connected on this server, so the plan changes immediately and nothing is charged.
+            </Notice>
+          )}
+          {mode === "off" && selected === "pro" && currentPlan === "free" && (
+            <Notice tone="warn" className="text-[13px]">
+              <strong>Payments aren&apos;t connected yet.</strong> Add a Stripe test key (<code className="code-inline">STRIPE_SECRET_KEY=sk_test_…</code>) to{" "}
+              <code className="code-inline">.env</code> and restart, then upgrade through Stripe&apos;s checkout. Nothing is really charged in test mode.
             </Notice>
           )}
           {error && (

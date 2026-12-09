@@ -15,13 +15,13 @@ export function Mark({ className }: { className?: string }) {
 
 /**
  * Mark + wordmark.
- *   tone="frame"  on the night frame (rail, public header, footer)
+ *   tone="frame"  on the frame (rail, public header, footer)
  *   tone="stage"  on a light or dark page surface
  */
 export function Logo({ className, tone = "stage" }: { className?: string; tone?: "frame" | "stage" }) {
   return (
     <span className={cn("inline-flex items-center gap-2 text-[1.3125rem] leading-none tracking-[-0.02em]", tone === "frame" ? "text-frame-fg" : "text-fg", className)}>
-      <Mark className={cn("size-7", tone === "frame" ? "text-brand-300" : "text-brand dark:text-brand-300")} />
+      <Mark className={cn("size-7", tone === "frame" ? "text-frame-accent" : "text-brand dark:text-brand-300")} />
       <span className="font-[450]">wisp</span>
     </span>
   );

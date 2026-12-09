@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { FileText, Globe, RefreshCw, TextQuote, Trash2, X } from "lucide-react";
@@ -185,9 +186,13 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
                           <Icon className="size-4" strokeWidth={1.75} />
                         </span>
                         <div className="min-w-0">
-                          <div className="truncate font-[550] text-fg" title={s.name}>
+                          <Link
+                            href={`/app/sources/${s.id}`}
+                            className="block truncate rounded font-[550] text-fg underline-offset-4 hover:text-brand-text hover:underline"
+                            title={`Open ${s.name}: what was indexed`}
+                          >
                             {s.name}
-                          </div>
+                          </Link>
                           <div className="truncate text-[13px] text-fg-3" title={s.url ?? undefined}>
                             {s.url ?? kinds[s.type] ?? s.type}
                           </div>

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * secondary      a strong but neutral action (ink)
  * outline, ghost quiet actions
  * danger, danger-ghost  destructive actions
- * inverse, frame, frame-outline  for use on the night frame
+ * inverse, frame, frame-outline  for use on the frame (rail, hero, header)
  */
 type Variant = "primary" | "human" | "secondary" | "ghost" | "danger" | "outline" | "danger-ghost" | "inverse" | "frame" | "frame-outline";
 type Size = "sm" | "md" | "lg" | "icon";
@@ -21,7 +21,7 @@ const variants: Record<Variant, string> = {
   ghost: "text-fg-2 hover:bg-surface-2 hover:text-fg",
   danger: "bg-danger text-white hover:bg-danger-hover",
   "danger-ghost": "text-fg-3 hover:bg-danger-soft hover:text-danger-text",
-  inverse: "bg-frame-fg text-frame hover:bg-white",
+  inverse: "bg-frame-fg text-frame hover:bg-frame-fg-2",
   frame: "text-frame-fg-2 hover:bg-frame-2 hover:text-frame-fg",
   "frame-outline": "border border-frame-line text-frame-fg hover:border-frame-fg-3 hover:bg-frame-2",
 };

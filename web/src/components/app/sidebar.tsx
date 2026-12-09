@@ -27,7 +27,7 @@ export type AppNavProps = {
   handoffCount?: number;
   planName?: string;
   /** Signed-in user; absent while the shell is still loading. */
-  user?: { name: string; email: string; workspace: string };
+  user?: { name: string; email: string; image?: string | null; workspace: string };
 };
 
 /** Static shell used as the Suspense fallback (no hooks, so it can prerender). */
@@ -84,7 +84,7 @@ function AppNavFrame({ pathname, handoffCount = 0, planName, user }: AppNavProps
                   active ? "bg-frame-2 font-[550] text-frame-fg" : "text-frame-fg-2 hover:bg-frame-2/60 hover:text-frame-fg",
                 )}
               >
-                <item.icon className={cn("size-[18px]", active ? "text-brand-300" : "text-frame-fg-3")} strokeWidth={1.75} />
+                <item.icon className={cn("size-[18px]", active ? "text-frame-accent" : "text-frame-fg-3")} strokeWidth={1.75} />
                 {item.label}
                 {item.href === "/app/conversations" && <HandoffCount n={handoffCount} />}
               </Link>
@@ -102,7 +102,7 @@ function AppNavFrame({ pathname, handoffCount = 0, planName, user }: AppNavProps
                 <span className="truncate">
                   <span className="font-[550] text-frame-fg">{planName}</span> plan
                 </span>
-                <span className="font-[550] text-brand-300">Adjust</span>
+                <span className="font-[550] text-frame-accent">Adjust</span>
               </Link>
             ) : (
               <div className="flex-1" />
@@ -137,7 +137,7 @@ function AppNavFrame({ pathname, handoffCount = 0, planName, user }: AppNavProps
                   active ? "bg-frame-2 font-[550] text-frame-fg" : "text-frame-fg-2 hover:text-frame-fg",
                 )}
               >
-                <item.icon className={cn("size-4", active ? "text-brand-300" : "text-frame-fg-3")} strokeWidth={1.75} />
+                <item.icon className={cn("size-4", active ? "text-frame-accent" : "text-frame-fg-3")} strokeWidth={1.75} />
                 {item.label}
                 {item.href === "/app/conversations" && <HandoffCount n={handoffCount} />}
               </Link>

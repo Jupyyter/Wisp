@@ -1,8 +1,9 @@
-import { Check } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { AdjustPlan } from "@/components/app/adjust-plan";
-import { PageHeader } from "@/components/ui/card";
-import { Notice } from "@/components/ui/input";
-import { billingMode, getUsage, isStripeTestMode, planFor } from "@/lib/billing";
+import { CleanUrl } from "@/components/app/clean-url";
+import { Badge, PageHeader } from "@/components/ui/card";
+import { Code, Notice } from "@/components/ui/input";
+import { billingMode, getUsage, isStripeTestMode, listInvoices, planFor, refreshSubscription } from "@/lib/billing";
 import { PLAN_CATALOG, priceLabel, toPlanId } from "@/lib/plans";
 import { requireContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -12,14 +13,16 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const dateFmt = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
 export default async function BillingPage({ searchParams }: { searchParams: SearchParams }) {
-  const { workspace } = await requireContext();
+  const context = await requireContext();
+  // Without a webhook (running locally) Stripe is asked directly, at most every few seconds.
+  const workspace = await refreshSubscription(context.workspace);
   const sp = await searchParams;
   const checkout = typeof sp.checkout === "string" ? sp.checkout : null;
   const adjust = typeof sp.adjust === "string" ? toPlanId(sp.adjust) : null;
 
   const planId = planFor(workspace);
   const plan = PLAN_CATALOG[planId];
-  const usage = await getUsage(workspace.id);
+  const [usage, invoices] = await Promise.all([getUsage(workspace.id), listInvoices(workspace)]);
   const mode = billingMode();
   const testMode = isStripeTestMode();
   const periodEnd = workspace.currentPeriodEnd ? dateFmt.format(workspace.currentPeriodEnd) : null;
@@ -36,9 +39,21 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
     <>
       <PageHeader title="Billing" description="Your plan and how much of it you're using." />
 
+      {/* One-time messages after Stripe Checkout; the query string is dropped once shown. */}
+      {checkout && <CleanUrl path="/app/billing" />}
       {checkout === "success" && (
         <Notice tone="ok" className="mb-5">
-          Payment received — your plan updates as soon as Stripe confirms the subscription (usually within seconds). Refresh if you don&apos;t see Pro yet.
+          <strong>Welcome to Pro.</strong> The payment went through and the plan is active.
+        </Notice>
+      )}
+      {checkout === "pending" && (
+        <Notice tone="info" className="mb-5">
+          Stripe is still confirming the payment. The plan switches to Pro as soon as it does; reload this page in a moment.
+        </Notice>
+      )}
+      {checkout === "invalid" && (
+        <Notice tone="danger" className="mb-5">
+          That checkout link doesn&apos;t belong to this workspace, so nothing changed.
         </Notice>
       )}
       {checkout === "cancelled" && (
@@ -83,7 +98,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
           <ul className="mt-8 grid gap-x-6 gap-y-2.5 border-t border-frame-line pt-6 text-sm text-frame-fg-2 sm:grid-cols-2">
             {plan.features.map((f) => (
               <li key={f} className="flex items-start gap-2.5">
-                <Check className="mt-0.5 size-4 shrink-0 text-brand-300" strokeWidth={2.25} aria-hidden /> {f}
+                <Check className="mt-0.5 size-4 shrink-0 text-frame-accent" strokeWidth={2.25} aria-hidden /> {f}
               </li>
             ))}
           </ul>
@@ -102,13 +117,63 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         </section>
       </div>
 
+      {invoices.length > 0 && (
+        <section className="mt-12" aria-labelledby="invoices-heading">
+          <h2 id="invoices-heading" className="text-base font-semibold tracking-[-0.01em] text-fg">
+            Invoices
+          </h2>
+          <p className="mt-0.5 text-sm text-fg-3">From Stripe, newest first.</p>
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-surface">
+            <table className="w-full min-w-[32rem] text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-[13px] text-fg-3">
+                  <th className="px-5 py-3 font-[550]">Date</th>
+                  <th className="px-5 py-3 font-[550]">Number</th>
+                  <th className="px-5 py-3 text-right font-[550]">Amount</th>
+                  <th className="px-5 py-3 font-[550]">Status</th>
+                  <th className="px-5 py-3">
+                    <span className="sr-only">Open</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {invoices.map((inv) => (
+                  <tr key={inv.id}>
+                    <td className="px-5 py-3 tabular-nums text-fg-2">{dateFmt.format(new Date(inv.date))}</td>
+                    <td className="px-5 py-3 text-fg-2">{inv.number ?? "—"}</td>
+                    <td className="px-5 py-3 text-right tabular-nums text-fg">{inv.amount}</td>
+                    <td className="px-5 py-3">
+                      <Badge tone={inv.status === "paid" ? "ok" : inv.status === "open" ? "warn" : "neutral"} dot>
+                        {inv.status.charAt(0).toUpperCase() + inv.status.slice(1)}
+                      </Badge>
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      {inv.url && (
+                        <a href={inv.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-[550] text-brand-text hover:underline">
+                          Open <ExternalLink className="size-3.5" />
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <p className="mt-8 max-w-3xl text-[13px] leading-relaxed text-fg-3">
         {mode === "stripe" &&
           (testMode
             ? "Payments run through Stripe in test mode — no real money moves. Use card 4242 4242 4242 4242 with any future date and CVC."
             : "Payments are processed securely by Stripe. Card details never touch this server.")}
-        {mode === "demo" && "This server runs demo billing: plans switch instantly without payment. Add Stripe test keys to .env to use real Stripe Checkout."}
-        {mode === "off" && "Billing is disabled on this server (no Stripe keys and BILLING_DEMO=false), so the plan can't be changed here."}
+        {mode === "demo" && "This server runs demo billing (BILLING_DEMO=true): plans switch instantly without payment. Add a Stripe test key to .env to use real Stripe Checkout."}
+        {mode === "off" && (
+          <>
+            Payments aren&apos;t connected on this server yet. Add a Stripe test key (<Code>STRIPE_SECRET_KEY=sk_test_…</Code>) to <Code>.env</Code> and restart to enable
+            upgrades; nothing is really charged in test mode.
+          </>
+        )}
       </p>
     </>
   );

@@ -10,7 +10,7 @@ export default function NotFound() {
       <SiteHeader />
       <main className="on-frame flex flex-1 items-center text-frame-fg">
         <div className="mx-auto w-full max-w-6xl px-5 py-20">
-          <p className="text-[15px] font-[550] text-brand-300">404</p>
+          <p className="text-[15px] font-[550] text-frame-accent">404</p>
           <h1 className="display mt-3 text-[clamp(2.5rem,5.6vw,4.5rem)]">This thread ends here.</h1>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-frame-fg-2">The page you asked for does not exist, or it has moved.</p>
           <div className="mt-8 flex flex-wrap gap-3">

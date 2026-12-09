@@ -1,12 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
 const sizes = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl" } as const;
+const noop = () => () => {};
 
 export function Modal({
   open,
@@ -29,6 +30,14 @@ export function Modal({
 }) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  // The dialog lives in a portal on <body>, which only exists in the browser.
+  // A dialog that is open from the start (?adjust=pro) therefore appears right
+  // after hydration, so the server HTML and the first browser render match.
+  const hydrated = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +57,7 @@ export function Modal({
     };
   }, [open, dismissable, onClose]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (!open || !hydrated) return null;
 
   return createPortal(
     <div

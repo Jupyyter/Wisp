@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 // The top of every page is the night frame, so the browser chrome matches it.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#150f3d" },
+    { media: "(prefers-color-scheme: light)", color: "#ebe7fb" },
     { media: "(prefers-color-scheme: dark)", color: "#0c0823" },
   ],
 };

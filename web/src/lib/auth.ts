@@ -20,6 +20,9 @@ function trustedOrigins(): string[] {
 /** Minutes a password-reset link stays valid. */
 export const RESET_LINK_MINUTES = 60;
 
+/** Hours an email-confirmation link stays valid. */
+export const VERIFY_LINK_HOURS = 24;
+
 /**
  * "Continue with Google / GitHub". A provider is only registered when both of
  * its values are in .env, so a fresh checkout works without any OAuth setup.
@@ -72,6 +75,26 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    // An account only works once its owner has opened the link sent to the
+    // address, so nobody can sign up with an email that isn't theirs.
+    // (Google and GitHub accounts arrive already verified by the provider.)
+    requireEmailVerification: true,
+    // Someone signed up with an address that already has an account. The form
+    // answers exactly as for a new address (so it can't be used to find out
+    // who has an account); the owner gets told instead.
+    onExistingUserSignUp: async ({ user }) => {
+      await sendMail({
+        to: user.email,
+        subject: "You already have a Wisp account",
+        body: [
+          `Hi ${user.name || "there"},`,
+          "Someone, probably you, just tried to create a Wisp account with this email address. There already is one, so nothing was changed.",
+          "If you forgot your password, you can choose a new one.",
+        ],
+        cta: { label: "Reset your password", url: `${env.appUrl}/forgot-password` },
+        footer: "If this wasn't you, you can ignore this email. Your account is unchanged.",
+      });
+    },
     resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
     // Signing out everywhere after a reset is what users expect when an
     // account may have been compromised.
@@ -90,6 +113,25 @@ export const auth = betterAuth({
         ],
         cta: { label: "Choose a new password", url: `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}` },
         footer: `This link expires in ${RESET_LINK_MINUTES} minutes and can be used once. If you didn't ask for it, you can ignore this email — your password stays the same.`,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    // Trying to sign in before confirming sends a fresh link.
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: VERIFY_LINK_HOURS * 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendMail({
+        to: user.email,
+        subject: "Confirm your email for Wisp",
+        body: [
+          `Hi ${user.name || "there"},`,
+          "Confirm that this is your email address to finish creating your Wisp account. You'll be signed in straight away.",
+        ],
+        cta: { label: "Confirm my email", url },
+        footer: `This link expires in ${VERIFY_LINK_HOURS} hours. If you didn't create a Wisp account, you can ignore this email and no account will be activated.`,
       });
     },
   },
@@ -116,6 +158,8 @@ export const auth = betterAuth({
       "/sign-up/email": { window: 60, max: 10 },
       // Starting a Google/GitHub sign-in involves no secret that could be guessed.
       "/sign-in/social": { window: 60, max: 30 },
+      // "Send it again" on the check-your-inbox screen: enough for a person, too few to flood a mailbox.
+      "/send-verification-email": { window: 60, max: 5 },
     },
   },
   session: {

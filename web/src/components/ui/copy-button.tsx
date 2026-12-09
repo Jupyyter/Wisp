@@ -50,7 +50,7 @@ export function CopyButton({
         tone === "code"
           ? copied
             ? "text-frame-ok"
-            : "text-code-muted hover:bg-white/10 hover:text-code-fg"
+            : "text-code-muted hover:bg-code-line hover:text-code-fg"
           : copied
             ? "text-ok-text"
             : "text-fg-3 hover:bg-surface-3 hover:text-fg",

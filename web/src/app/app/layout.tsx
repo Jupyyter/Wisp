@@ -36,7 +36,7 @@ async function Nav() {
     <AppNav
       handoffCount={Number(n)}
       planName={PLAN_CATALOG[planFor(workspace)].name}
-      user={{ name: user.name, email: user.email, workspace: workspace.name }}
+      user={{ name: user.name, email: user.email, image: user.image ?? null, workspace: workspace.name }}
     />
   );
 }

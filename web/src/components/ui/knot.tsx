@@ -7,14 +7,14 @@ const ring: Record<Tone, string> = {
   human: "border-human text-human-text",
   neutral: "border-line-strong text-fg-3",
   ok: "border-ok text-ok-text",
-  frame: "border-brand-300 text-brand-300",
+  frame: "border-frame-accent text-frame-accent",
 };
 const solid: Record<Tone, string> = {
   brand: "border-brand bg-brand text-brand-fg",
   human: "border-human bg-human text-human-fg",
   neutral: "border-fg-4 bg-fg-4 text-surface",
   ok: "border-ok bg-ok text-white",
-  frame: "border-brand-300 bg-brand-300 text-frame",
+  frame: "border-frame-accent bg-frame-accent text-frame",
 };
 
 /**
