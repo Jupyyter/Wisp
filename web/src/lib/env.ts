@@ -11,6 +11,7 @@
 
 export type AiProvider = "openai" | "anthropic" | "mock";
 export type EmbeddingProvider = "openai" | "mock";
+export type SocialProvider = "google" | "github";
 
 function raw(name: string): string {
   // Trim and strip accidental wrapping quotes/backticks ("anthropic", `anthropic`).
@@ -99,21 +100,42 @@ export const env = {
       : `openai:${this.embeddingModel}:${this.embeddingDimensions}`;
   },
 
+  /* ------------------------- Social sign-in --------------------------- */
+
+  /** "Continue with Google / GitHub" appears once both values of a provider are set. */
+  get googleClientId() {
+    return raw("GOOGLE_CLIENT_ID");
+  },
+  get googleClientSecret() {
+    return raw("GOOGLE_CLIENT_SECRET");
+  },
+  get githubClientId() {
+    return raw("GITHUB_CLIENT_ID");
+  },
+  get githubClientSecret() {
+    return raw("GITHUB_CLIENT_SECRET");
+  },
+
   /* ----------------------------- Billing ------------------------------ */
 
-  /** Stripe Billing (optional). Use test-mode / sandbox keys for demos. */
+  /**
+   * Stripe Billing. The secret key alone is enough: with a test-mode key the
+   * Pro price is created on first use and Checkout is confirmed on return.
+   */
   get stripeSecretKey() {
     return raw("STRIPE_SECRET_KEY");
   },
+  /** Optional: enables the webhook endpoint (needed in production for renewals and failed payments). */
   get stripeWebhookSecret() {
     return raw("STRIPE_WEBHOOK_SECRET");
   },
+  /** Optional with test keys, required with live keys: the recurring price customers subscribe to. */
   get stripePriceProId() {
     return raw("STRIPE_PRICE_PRO");
   },
-  /** Without Stripe keys, plan changes apply instantly ("demo billing") unless BILLING_DEMO=false. */
-  get billingDemoAllowed() {
-    return raw("BILLING_DEMO").toLowerCase() !== "false";
+  /** BILLING_DEMO=true switches plans instantly without payment while no Stripe key is set. */
+  get billingDemo() {
+    return raw("BILLING_DEMO").toLowerCase() === "true";
   },
 
   /* ------------------------------ Email ------------------------------- */
@@ -135,6 +157,20 @@ export const env = {
     return raw("EMAIL_FROM") || (this.smtpUser ? `Wisp <${this.smtpUser}>` : "Wisp <no-reply@localhost>");
   },
 };
+
+/** Social sign-in providers that are fully configured, in the order the buttons are shown. */
+export function socialProviders(): SocialProvider[] {
+  const list: SocialProvider[] = [];
+  if (env.googleClientId && env.googleClientSecret) list.push("google");
+  if (env.githubClientId && env.githubClientSecret) list.push("github");
+  return list;
+}
+
+/** `stripe` (real Checkout), `demo` (instant switching, opt-in) or `off` (plans are read-only). */
+export function billingModeFromEnv(): "stripe" | "demo" | "off" {
+  if (env.stripeSecretKey) return "stripe";
+  return env.billingDemo ? "demo" : "off";
+}
 
 /** Human-readable problems with the current configuration (shown in Settings and at startup). */
 export function configWarnings(): string[] {
@@ -158,6 +194,18 @@ export function configWarnings(): string[] {
   if (env.embeddingDimensions !== 1536) {
     warnings.push("EMBEDDING_DIMENSIONS must be 1536 to match the vector(1536) column.");
   }
+  if (Boolean(env.googleClientId) !== Boolean(env.googleClientSecret)) {
+    warnings.push("Google sign-in needs both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET — only one of them is set, so the button is hidden.");
+  }
+  if (Boolean(env.githubClientId) !== Boolean(env.githubClientSecret)) {
+    warnings.push("GitHub sign-in needs both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET — only one of them is set, so the button is hidden.");
+  }
+  if (env.stripeSecretKey && !/^(sk|rk)_(test|live)_/.test(env.stripeSecretKey)) {
+    warnings.push("STRIPE_SECRET_KEY does not look like a Stripe secret key (it should start with sk_test_ or sk_live_). Do not use the publishable pk_ key.");
+  }
+  if (env.stripeSecretKey && !env.stripeSecretKey.includes("_test_") && !env.stripePriceProId) {
+    warnings.push("A live Stripe key is set without STRIPE_PRICE_PRO — create the Pro price in Stripe and put its id in .env, otherwise upgrades fail.");
+  }
   return warnings;
 }
 
@@ -169,6 +217,7 @@ export function configSummary() {
     embeddingModel: env.embeddingProvider === "mock" ? "hashing" : env.embeddingModel,
     appUrl: env.appUrl,
     email: env.smtpHost ? `smtp (${env.smtpHost})` : "console (no SMTP configured)",
-    billing: env.stripeSecretKey && env.stripePriceProId ? "stripe" : env.billingDemoAllowed ? "demo" : "off",
+    billing: billingModeFromEnv() === "stripe" ? (env.stripeSecretKey.includes("_test_") ? "stripe (test mode)" : "stripe") : billingModeFromEnv(),
+    signIn: ["email", ...socialProviders()].join(" + "),
   };
 }

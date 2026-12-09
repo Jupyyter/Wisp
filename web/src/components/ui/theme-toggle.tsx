@@ -60,7 +60,23 @@ const OPTIONS: { id: ThemePref; label: string; icon: typeof Sun }[] = [
   { id: "system", label: "System", icon: Monitor },
 ];
 
-export function ThemeToggle({ className }: { className?: string }) {
+/**
+ * Theme menu (light / dark / system).
+ *   tone       "frame" when the button sits on the night frame
+ *   placement  where the menu opens: below (default) or above the button
+ *   align      which edge of the button the menu lines up with
+ */
+export function ThemeToggle({
+  className,
+  tone = "stage",
+  placement = "down",
+  align = "right",
+}: {
+  className?: string;
+  tone?: "stage" | "frame";
+  placement?: "down" | "up";
+  align?: "right" | "left";
+}) {
   const pref = useSyncExternalStore(subscribe, readPref, () => "system" as ThemePref);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -89,12 +105,22 @@ export function ThemeToggle({ className }: { className?: string }) {
         aria-label="Change theme"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex size-9 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring"
+        className={cn(
+          "flex size-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+          tone === "frame" ? "text-frame-fg-2 hover:bg-frame-2 hover:text-frame-fg" : "text-fg-3 hover:bg-surface-2 hover:text-fg",
+        )}
       >
-        <Current className="size-[18px]" />
+        <Current className="size-[18px]" strokeWidth={1.75} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-11 z-40 w-36 animate-fade-in rounded-xl border border-line bg-surface p-1 shadow-pop">
+        <div
+          role="menu"
+          className={cn(
+            "on-stage absolute z-40 w-40 animate-fade-in rounded-2xl border border-line bg-surface p-1.5 text-fg shadow-pop",
+            placement === "up" ? "bottom-11" : "top-11",
+            align === "left" ? "left-0" : "right-0",
+          )}
+        >
           {OPTIONS.map((o) => (
             <button
               key={o.id}
@@ -105,11 +131,11 @@ export function ThemeToggle({ className }: { className?: string }) {
                 setOpen(false);
               }}
               className={cn(
-                "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors",
-                pref === o.id ? "bg-brand-soft text-brand-text" : "text-fg-2 hover:bg-surface-2 hover:text-fg",
+                "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors",
+                pref === o.id ? "bg-brand-soft font-[550] text-brand-text" : "text-fg-2 hover:bg-surface-2 hover:text-fg",
               )}
             >
-              <o.icon className="size-4" />
+              <o.icon className="size-4" strokeWidth={1.75} />
               {o.label}
               {pref === o.id && <Check className="ml-auto size-3.5" />}
             </button>

@@ -23,7 +23,7 @@ export function BillingActions({ plan, configured, hasCustomer }: { plan: "free"
 
   if (!configured) {
     return (
-      <p className="max-w-xs text-xs text-zinc-500">
+      <p className="max-w-xs text-[13px] text-fg-3">
         Set <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_PRICE_PRO</code> and <code>STRIPE_WEBHOOK_SECRET</code> to enable upgrades.
       </p>
     );
@@ -43,7 +43,7 @@ export function BillingActions({ plan, configured, hasCustomer }: { plan: "free"
           </Button>
         )}
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-[13px] text-danger-text">{error}</p>}
     </div>
   );
 }

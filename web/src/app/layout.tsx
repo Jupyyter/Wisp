@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
 import { Toaster } from "@/components/ui/toast";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,19 +10,21 @@ export const metadata: Metadata = {
     "Upload your documentation, get a support chatbot that answers with citations on your website — with human handoff when it matters.",
 };
 
+// The top of every page is the night frame, so the browser chrome matches it.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f6f9" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b10" },
+    { media: "(prefers-color-scheme: light)", color: "#150f3d" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0823" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable} h-full`}>
+    <html lang="en" data-theme="light" data-scroll-behavior="smooth" suppressHydrationWarning className={`${fontVariables} h-full`}>
       <head>
         {/* Sets data-theme before first paint (see lib/theme.ts). */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Browser extensions often inject their own scripts into <head>; this one runs before hydration, so a mismatch here is harmless. */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         {children}

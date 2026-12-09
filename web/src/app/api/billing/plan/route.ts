@@ -1,4 +1,4 @@
-import { changePlan } from "@/lib/billing";
+import { changePlan, describeStripeError } from "@/lib/billing";
 import { getContext } from "@/lib/session";
 
 /**
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const result = await changePlan(ctx.workspace, ctx.user.email, body.plan);
     return Response.json(result, { status: result.ok ? 200 : 409 });
   } catch (err) {
-    console.error("[billing] plan change failed", err);
-    return Response.json({ ok: false, error: err instanceof Error ? err.message : "Stripe error" }, { status: 502 });
+    console.error("[billing] plan change failed:", err);
+    return Response.json({ ok: false, error: describeStripeError(err) }, { status: 502 });
   }
 }

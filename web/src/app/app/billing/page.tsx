@@ -1,5 +1,6 @@
+import { Check } from "lucide-react";
 import { AdjustPlan } from "@/components/app/adjust-plan";
-import { Badge, Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/card";
 import { Notice } from "@/components/ui/input";
 import { billingMode, getUsage, isStripeTestMode, planFor } from "@/lib/billing";
 import { PLAN_CATALOG, priceLabel, toPlanId } from "@/lib/plans";
@@ -51,55 +52,57 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
         </Notice>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader
-            title="Current plan"
-            description={plan.tagline}
-            action={
-              <div className="flex items-center gap-1.5">
-                {cancelScheduled && <Badge tone="warn">Ends {periodEnd ?? "soon"}</Badge>}
-                <Badge tone={planId === "pro" ? "brand" : "neutral"}>{plan.name}</Badge>
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
+        {/* The plan, as a ticket on the night frame. */}
+        <section className="on-frame min-w-0 rounded-3xl bg-frame p-7 text-frame-fg sm:p-8 lg:col-span-7" aria-labelledby="plan-heading">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 id="plan-heading" className="text-sm text-frame-fg-2">
+                Current plan
+              </h2>
+              <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                <span className="text-2xl font-[450] tracking-[-0.02em]">{plan.name}</span>
+                {cancelScheduled && <span className="rounded-full bg-frame-2 px-2.5 py-[3px] text-xs font-[550] text-frame-human">Ends {periodEnd ?? "soon"}</span>}
               </div>
-            }
-          />
-          <CardBody>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="text-3xl font-semibold tracking-tight text-fg">{priceLabel(plan)}</div>
-                <p className="mt-1 text-sm text-fg-3">{statusLine}</p>
-              </div>
-              <AdjustPlan
-                currentPlan={planId}
-                mode={mode}
-                testMode={testMode}
-                cancelScheduled={cancelScheduled}
-                periodEnd={periodEnd}
-                hasCustomer={Boolean(workspace.stripeCustomerId)}
-                canManage={workspace.role === "owner"}
-                initialSelection={adjust && adjust !== planId ? adjust : null}
-              />
             </div>
-            <ul className="mt-5 grid gap-x-6 gap-y-1.5 border-t border-line pt-4 text-sm text-fg-2 sm:grid-cols-2">
-              {plan.features.map((f) => (
-                <li key={f} className="flex items-center gap-2">
-                  <span className="size-1 rounded-full bg-brand" /> {f}
-                </li>
-              ))}
-            </ul>
-          </CardBody>
-        </Card>
+            <AdjustPlan
+              currentPlan={planId}
+              mode={mode}
+              testMode={testMode}
+              cancelScheduled={cancelScheduled}
+              periodEnd={periodEnd}
+              hasCustomer={Boolean(workspace.stripeCustomerId)}
+              canManage={workspace.role === "owner"}
+              initialSelection={adjust && adjust !== planId ? adjust : null}
+            />
+          </div>
 
-        <Card className="lg:col-span-2">
-          <CardHeader title="Usage this month" description="Message limits reset on the 1st." />
-          <CardBody className="space-y-5">
+          <div className="mt-8 text-[3.5rem] font-light leading-none tracking-[-0.035em] tabular-nums">{priceLabel(plan)}</div>
+          <p className="mt-3 text-[15px] text-frame-fg-2">{statusLine}</p>
+
+          <ul className="mt-8 grid gap-x-6 gap-y-2.5 border-t border-frame-line pt-6 text-sm text-frame-fg-2 sm:grid-cols-2">
+            {plan.features.map((f) => (
+              <li key={f} className="flex items-start gap-2.5">
+                <Check className="mt-0.5 size-4 shrink-0 text-brand-300" strokeWidth={2.25} aria-hidden /> {f}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-[13px] text-frame-fg-3">{plan.tagline}</p>
+        </section>
+
+        <section className="min-w-0 lg:col-span-5 lg:pt-2" aria-labelledby="usage-heading">
+          <h2 id="usage-heading" className="text-base font-semibold tracking-[-0.01em] text-fg">
+            Usage this month
+          </h2>
+          <p className="mt-0.5 text-sm text-fg-3">Message limits reset on the 1st.</p>
+          <div className="mt-7 space-y-8">
             <Meter label="Sources" used={usage.sources} limit={plan.sources} />
             <Meter label="Messages" used={usage.messagesThisMonth} limit={plan.messagesPerMonth} />
-          </CardBody>
-        </Card>
+          </div>
+        </section>
       </div>
 
-      <p className="mt-5 text-xs leading-relaxed text-fg-3">
+      <p className="mt-8 max-w-3xl text-[13px] leading-relaxed text-fg-3">
         {mode === "stripe" &&
           (testMode
             ? "Payments run through Stripe in test mode — no real money moves. Use card 4242 4242 4242 4242 with any future date and CVC."
@@ -111,19 +114,28 @@ export default async function BillingPage({ searchParams }: { searchParams: Sear
   );
 }
 
+/** How much of a limit is used: the figures, and a thin meter that turns amber at 80% and red when full. */
 function Meter({ label, used, limit }: { label: string; used: number; limit: number }) {
   const unlimited = !Number.isFinite(limit);
   const pct = unlimited ? 0 : Math.min(100, Math.round((used / limit) * 100));
   const tone = pct >= 100 ? "bg-danger" : pct >= 80 ? "bg-warn" : "bg-brand";
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between text-sm">
-        <span className="font-medium text-fg">{label}</span>
-        <span className="tabular-nums text-fg-3">
-          {used.toLocaleString("en-US")} / {unlimited ? "Unlimited" : limit.toLocaleString("en-US")}
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="text-sm text-fg-2">{label}</span>
+        <span className="text-sm tabular-nums text-fg-3">
+          {unlimited ? "Unlimited" : `of ${limit.toLocaleString("en-US")}`}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={unlimited ? undefined : pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+      <div className="mt-1 text-[2rem] font-light leading-none tracking-[-0.03em] tabular-nums text-fg">{used.toLocaleString("en-US")}</div>
+      <div
+        className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-surface-3"
+        role="progressbar"
+        aria-valuenow={unlimited ? undefined : pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={label}
+      >
         <div className={cn("h-full rounded-full transition-all", tone)} style={{ width: `${unlimited ? Math.min(100, used > 0 ? 6 : 0) : Math.max(pct, used > 0 ? 2 : 0)}%` }} />
       </div>
     </div>

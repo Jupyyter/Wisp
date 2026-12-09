@@ -22,7 +22,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <Link href="/app/conversations" className="mb-4 inline-flex items-center gap-1.5 text-sm text-fg-3 hover:text-fg">
+      <Link href="/app/conversations" className="-ml-2 mb-4 inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-sm text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg">
         <ArrowLeft className="size-4" /> Back to inbox
       </Link>
       <ConversationView

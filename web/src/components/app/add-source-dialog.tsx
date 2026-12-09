@@ -201,7 +201,7 @@ export function AddSourceDialog() {
           </>
         }
       >
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1" role="tablist">
+        <div className="grid grid-cols-3 gap-1 rounded-full bg-surface-2 p-1" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -214,11 +214,11 @@ export function AddSourceDialog() {
                 setError(null);
               }}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-sm font-medium transition-colors",
-                tab === t.id ? "bg-surface text-fg shadow-soft" : "text-fg-3 hover:text-fg",
+                "flex h-9 items-center justify-center gap-2 rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+                tab === t.id ? "bg-surface font-[550] text-fg shadow-soft" : "text-fg-3 hover:text-fg",
               )}
             >
-              <t.icon className="size-4" /> {t.label}
+              <t.icon className="size-4" strokeWidth={1.75} /> {t.label}
             </button>
           ))}
         </div>
@@ -242,14 +242,16 @@ export function AddSourceDialog() {
                   if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
                 }}
                 className={cn(
-                  "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
+                  "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-[1.5px] border-dashed px-4 py-9 text-center transition-colors",
                   "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
-                  dragging ? "border-brand bg-brand-soft" : "border-line-strong bg-surface-2/60 hover:border-brand-line hover:bg-brand-soft/50",
+                  dragging ? "border-brand bg-brand-soft" : "border-brand-line bg-surface-2/50 hover:border-brand hover:bg-brand-soft/60",
                 )}
               >
-                <UploadCloud className="size-7 text-brand-text" />
-                <span className="mt-2 text-sm font-medium text-fg">Drop files here or click to choose</span>
-                <span className="mt-1 text-xs text-fg-3">Select as many as you like · PDF, .txt, .md · up to 25 MB each</span>
+                <span className="flex size-11 items-center justify-center rounded-full border-[1.5px] border-brand-line text-brand-text">
+                  <UploadCloud className="size-5" strokeWidth={1.75} />
+                </span>
+                <span className="mt-3 text-[15px] font-[550] text-fg">Drop files here or click to choose</span>
+                <span className="mt-1 text-[13px] text-fg-3">As many as you like. PDF, .txt or .md, up to 25 MB each.</span>
                 <input
                   ref={inputRef}
                   type="file"
@@ -265,13 +267,13 @@ export function AddSourceDialog() {
               </div>
 
               {queue.length > 0 && (
-                <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line">
+                <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-2xl border border-line">
                   {queue.map((q) => (
-                    <li key={q.id} className="flex items-center gap-3 px-3 py-2">
-                      <FileText className="size-4 shrink-0 text-fg-4" />
+                    <li key={q.id} className="flex items-center gap-3 px-4 py-2.5">
+                      <FileText className="size-4 shrink-0 text-fg-4" strokeWidth={1.75} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm text-fg">{q.file.name}</div>
-                        <div className={cn("text-xs", q.status === "error" ? "text-danger-text" : "text-fg-3")}>
+                        <div className="truncate text-sm font-[550] text-fg">{q.file.name}</div>
+                        <div className={cn("text-[13px]", q.status === "error" ? "text-danger-text" : "text-fg-3")}>
                           {q.status === "error" ? q.error : formatSize(q.file.size)}
                         </div>
                       </div>
@@ -282,7 +284,7 @@ export function AddSourceDialog() {
                         <button
                           type="button"
                           onClick={() => setQueue((prev) => prev.filter((x) => x.id !== q.id))}
-                          className="rounded-md p-1 text-fg-4 hover:bg-surface-2 hover:text-fg"
+                          className="rounded-full p-1.5 text-fg-4 hover:bg-surface-2 hover:text-fg"
                           aria-label={`Remove ${q.file.name}`}
                         >
                           <X className="size-3.5" />

@@ -37,7 +37,9 @@ export async function GET(req: Request, ctx: Ctx) {
   return withCors(
     Response.json({
       conversation: { id: conversation.id, status: conversation.status },
-      messages: rows.map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt })),
+      // `citations` are the passages an assistant message was answered from, in the
+      // order the answer numbers them ([1] is the first). Empty for other roles.
+      messages: rows.map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt, citations: m.citations ?? [] })),
     }),
     corsHeaders(origin, pub.bot),
   );

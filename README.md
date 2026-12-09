@@ -4,7 +4,7 @@ Wisp is a multi-tenant SaaS that turns a company's PDFs, web pages and notes int
 
 ![Landing page](docs/screenshots/landing-light.png)
 
-| Playground — inspect what was retrieved | Inbox — a human takes over (dark mode) |
+| Playground — each citation is tied to its passage | Inbox — a human takes over (dark mode) |
 | --- | --- |
 | ![Playground](docs/screenshots/playground.png) | ![Inbox](docs/screenshots/inbox-dark.png) |
 
@@ -12,22 +12,37 @@ Wisp is a multi-tenant SaaS that turns a company's PDFs, web pages and notes int
 | --- | --- |
 | ![Knowledge base](docs/screenshots/knowledge-base.png) | ![Widget](docs/screenshots/widget-dark.png) |
 
-| Adjust plan | Settings |
+| Adjust plan | Settings (dark mode) |
 | --- | --- |
 | ![Adjust plan](docs/screenshots/billing-adjust.png) | ![Settings](docs/screenshots/settings-dark.png) |
+
+| Overview | API reference |
+| --- | --- |
+| ![Overview](docs/screenshots/overview.png) | ![API reference](docs/screenshots/api-docs.png) |
 
 ## What it does
 
 - **Knowledge base** — upload many PDFs / `.txt` / `.md` files at once, add web pages (Google Docs links included) or paste text. A Go worker extracts the text, chunks it with overlap and page numbers, embeds it and stores vectors in PostgreSQL + pgvector. Select rows to re-index or delete in bulk.
-- **RAG chat with citations** — every answer is grounded in the top-k chunks by cosine similarity; citations carry the source, page and score. The playground shows the retrieved context next to each answer.
-- **Human handoff** — the model gets a `request_human` tool. Escalated conversations land in the inbox and the team is emailed; agents reply from the dashboard and the widget picks replies up live. The bot stays silent while a human owns the thread.
-- **Embeddable widget** — `<script src=".../widget.js" data-bot-key="wsp_pk_…">`. 14 KB, framework-free, Shadow DOM, streaming, light/dark (`data-theme="auto"` follows the host page).
+- **RAG chat with citations** — every answer is grounded in the top-k chunks by cosine similarity; citations carry the source, page and score. The playground shows the retrieved context next to each answer, draws a thread from each citation to its passage, and tells apart what was cited from what was only retrieved.
+- **Human handoff** — the model gets a `request_human` tool. Escalated conversations land in the inbox and the team is emailed; agents reply from the dashboard and the widget picks replies up live. The bot stays silent while a human owns the thread, and the transcript shows where it changed hands.
+- **Embeddable widget** — `<script src=".../widget.js" data-bot-key="wsp_pk_…">`. 17 KB, framework-free, Shadow DOM, streaming, light/dark (`data-theme="auto"` follows the host page). Under each answer it lists the sources that answer cites; pressing one opens the passage.
 - **Public API** — `POST /api/v1/chat` streams Server-Sent Events; `wsp_sk_` API keys (hashed); CORS with per-bot allowed origins. Reference at `/docs`.
 - **Billing** — Free and Pro plans, usage meters and enforced quotas. "Adjust plan" runs Stripe Checkout (test mode works), schedules downgrades at period end, or — without Stripe keys — switches instantly in a clearly labelled demo mode.
 - **Accounts** — email + password, forgot/reset password by email (SMTP), sessions revoked on reset.
-- **Light and dark mode** — one token-based design system across marketing pages, dashboard, docs and widget; no flash on load.
+- **Light and dark mode** — one token-based design system across marketing pages, dashboard, docs, emails and widget; no flash on load. Typefaces are bundled, so nothing is fetched from a font service.
 - **Mock mode** — runs end to end with **no API keys**: deterministic hashing embeddings and an extractive answerer exercise every code path.
 - **Evals** — `node evals/run.mjs` scores retrieval hit-rate, top-1 precision, keyword correctness, handoff accuracy, abstention and latency.
+
+## The look
+
+Wisp ties every answer to the passage it came from, so the interface is built around one device: **a thread with knots**. It appears only where it says something.
+
+- A citation is a small numbered ring; in the playground a thread runs from the ring under an answer to the passage it points at.
+- A conversation is a thread too. It is **iris** while the assistant holds it and turns **ember** at the message where a person takes over.
+- The product sits on a **night frame** (the rail, the hero, code panels, toasts); each page is a light or dark stage set into it.
+- Two voices in type: **SUSE** for everything Wisp says, **Literata** (a book serif) for passages quoted from your documents. Geist Mono is for code only.
+
+All of it comes from the tokens in `web/src/app/globals.css`; the widget takes its accent from the bot's settings and keeps ember for the human.
 
 ## Architecture
 
@@ -188,7 +203,7 @@ event: handoff     {"reason":"…"}            # only when escalated
 event: done        {"messageId":"…"}
 ```
 
-`GET /api/v1/conversations/:id?after=<ISO>` returns status and messages (the widget uses it to receive agent replies); `GET /api/v1/bot` returns widget config. Full reference at `/docs`.
+`GET /api/v1/conversations/:id?after=<ISO>` returns status and messages, each assistant message with its `citations` (the widget uses it to receive agent replies and to restore a conversation); `GET /api/v1/bot` returns widget config. Full reference at `/docs`.
 
 ## Testing
 
@@ -228,7 +243,8 @@ docker-compose.yml        db + web + worker
 web/                      Next.js app
   src/app/                routes: landing, (auth), app/* dashboard, api/*, demo, docs
   src/app/globals.css     design tokens (light + dark) — the only place colours are defined
-  src/components/ui/      Button, Input, Card, Modal, Toast, CodeBlock, ThemeToggle
+  src/app/fonts/          bundled typefaces (SUSE, Literata) and their licence; loaded in src/app/fonts.ts
+  src/components/ui/      Button, Input, Card, Modal, Toast, CodeBlock, ThemeToggle, Knot, ThreadLink, LocalTime
   src/lib/ai/             embedding.ts · retrieval.ts (pgvector) · llm.ts (providers + mock) · chat.ts (SSE pipeline)
   src/lib/billing.ts      plans, quotas, Stripe checkout/portal/webhook sync, plan changes
   src/lib/mail.ts         SMTP mailer with console fallback

@@ -60,7 +60,7 @@ export function AuthForm({ mode, plan = "free" }: { mode: "login" | "signup"; pl
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-5">
       {mode === "signup" && plan === "pro" && (
         <Notice tone="info" className="text-[13px]">
           You picked <strong>Pro</strong>. Create your account first — you&apos;ll confirm the plan on the next screen.
@@ -79,7 +79,7 @@ export function AuthForm({ mode, plan = "free" }: { mode: "login" | "signup"; pl
         hint={mode === "signup" ? "At least 8 characters." : undefined}
         action={
           mode === "login" ? (
-            <Link href="/forgot-password" className="text-xs font-medium text-brand-text hover:underline">
+            <Link href="/forgot-password" className="text-[13px] font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
               Forgot password?
             </Link>
           ) : undefined
@@ -99,21 +99,21 @@ export function AuthForm({ mode, plan = "free" }: { mode: "login" | "signup"; pl
           {error}
         </Notice>
       )}
-      <Button type="submit" className="w-full" loading={loading}>
+      <Button type="submit" size="lg" className="w-full" loading={loading}>
         {mode === "signup" ? "Create account" : "Sign in"}
       </Button>
       <p className="text-center text-sm text-fg-3">
         {mode === "signup" ? (
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-brand-text hover:underline">
+            <Link href="/login" className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
               Sign in
             </Link>
           </>
         ) : (
           <>
             New to Wisp?{" "}
-            <Link href="/signup" className="font-medium text-brand-text hover:underline">
+            <Link href="/signup" className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
               Create an account
             </Link>
           </>

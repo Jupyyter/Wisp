@@ -36,10 +36,11 @@ export const toast = {
   info: (title: string, description?: string) => push("info", title, description),
 };
 
+// Toasts sit on the night frame in both themes, so the icons use the bright stops.
 const icons = {
-  success: <CheckCircle2 className="size-4 text-ok" />,
-  error: <AlertTriangle className="size-4 text-danger" />,
-  info: <Info className="size-4 text-info" />,
+  success: <CheckCircle2 className="size-4 text-frame-ok" />,
+  error: <AlertTriangle className="size-4 text-frame-danger" />,
+  info: <Info className="size-4 text-brand-300" />,
 };
 
 export function Toaster() {
@@ -59,15 +60,15 @@ export function Toaster() {
           key={t.id}
           role={t.kind === "error" ? "alert" : "status"}
           className={cn(
-            "pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 shadow-pop",
+            "on-frame pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-2xl bg-frame px-4 py-3.5 text-frame-fg shadow-pop ring-1 ring-frame-line",
           )}
         >
           <span className="mt-0.5 shrink-0">{icons[t.kind]}</span>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium text-fg">{t.title}</div>
-            {t.description && <div className="mt-0.5 text-[13px] leading-snug text-fg-3">{t.description}</div>}
+            <div className="text-sm font-[550] text-frame-fg">{t.title}</div>
+            {t.description && <div className="mt-0.5 text-[13px] leading-snug text-frame-fg-2">{t.description}</div>}
           </div>
-          <button onClick={() => dismiss(t.id)} className="rounded-md p-1 text-fg-4 hover:bg-surface-2 hover:text-fg" aria-label="Dismiss">
+          <button onClick={() => dismiss(t.id)} className="rounded-full p-1 text-frame-fg-3 hover:bg-frame-2 hover:text-frame-fg" aria-label="Dismiss">
             <X className="size-3.5" />
           </button>
         </div>

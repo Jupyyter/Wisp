@@ -23,7 +23,7 @@ export const PLAN_CATALOG: Record<PlanId, Plan> = {
     priceMonthly: 0,
     sources: 10,
     messagesPerMonth: 500,
-    features: ["1 workspace · 1 bot", "10 sources", "500 messages / month", "Website widget + playground", "Human handoff inbox"],
+    features: ["1 workspace, 1 bot", "10 sources", "500 messages / month", "Website widget + playground", "Human handoff inbox"],
   },
   pro: {
     id: "pro",

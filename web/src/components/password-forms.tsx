@@ -10,7 +10,7 @@ import { Field, Input, Notice } from "@/components/ui/input";
 
 function BackToLogin() {
   return (
-    <Link href="/login" className="mt-5 inline-flex items-center gap-1.5 text-sm text-fg-3 hover:text-fg">
+    <Link href="/login" className="-ml-2 mt-5 inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-sm text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg">
       <ArrowLeft className="size-4" /> Back to sign in
     </Link>
   );
@@ -38,14 +38,14 @@ export function ForgotPasswordForm() {
   if (sentTo) {
     return (
       <div>
-        <div className="flex items-start gap-3 rounded-xl border border-ok-line bg-ok-soft p-4">
+        <div className="flex items-start gap-3 rounded-2xl bg-ok-soft p-4">
           <MailCheck className="mt-0.5 size-5 shrink-0 text-ok" />
           <div className="text-sm leading-relaxed text-fg-2">
             If an account exists for <strong className="text-fg">{sentTo}</strong>, a reset link is on its way. It expires in 60 minutes — check your spam
             folder if you don&apos;t see it.
           </div>
         </div>
-        <button onClick={() => setSentTo(null)} className="mt-4 text-sm font-medium text-brand-text hover:underline">
+        <button onClick={() => setSentTo(null)} className="mt-4 text-sm font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
           Use a different email
         </button>
         <div>
@@ -56,7 +56,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-5">
       <Field label="Email">
         <Input name="email" type="email" required autoComplete="email" placeholder="you@company.com" />
       </Field>
@@ -65,7 +65,7 @@ export function ForgotPasswordForm() {
           {error}
         </Notice>
       )}
-      <Button type="submit" className="w-full" loading={loading}>
+      <Button type="submit" size="lg" className="w-full" loading={loading}>
         Send reset link
       </Button>
       <BackToLogin />
@@ -92,13 +92,13 @@ export function ResetPasswordForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!ready) return <div className="h-40 animate-pulse rounded-xl bg-surface-2" />;
+  if (!ready) return <div className="h-40 animate-pulse rounded-2xl bg-surface-2" />;
 
   if (invalid) {
     return (
       <div>
         <Notice tone="danger">This reset link is invalid or has expired. Request a new one — links work once and last 60 minutes.</Notice>
-        <Link href="/forgot-password" className={buttonClass({ className: "mt-5 w-full" })}>
+        <Link href="/forgot-password" className={buttonClass({ size: "lg", className: "mt-5 w-full" })}>
           Request a new link
         </Link>
         <BackToLogin />
@@ -131,7 +131,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-5">
       <Field label="New password" hint="At least 8 characters.">
         <Input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="••••••••" />
       </Field>
@@ -143,7 +143,7 @@ export function ResetPasswordForm() {
           {error}
         </Notice>
       )}
-      <Button type="submit" className="w-full" loading={loading}>
+      <Button type="submit" size="lg" className="w-full" loading={loading}>
         Update password
       </Button>
       <BackToLogin />

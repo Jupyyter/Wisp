@@ -8,12 +8,14 @@
  * (or out). Talks to the public API with the bot's public key. Built with
  * esbuild into /public/widget.js (see scripts/build-widget.mjs).
  */
-import { renderMarkdownLite } from "../lib/markdown-lite";
+import { citedNumbers, renderMarkdownLite } from "../lib/markdown-lite";
 import { streamChat } from "../lib/sse-client";
 import { WIDGET_CSS } from "./styles";
 
 type BotConfig = { name: string; greeting: string; accentColor: string; handoffEnabled: boolean };
-type Msg = { role: "user" | "assistant" | "agent" | "system"; content: string; id?: string };
+/** A passage an answer was written from; [1] in the text is the first one. */
+type Cite = { sourceName: string; page?: number; excerpt?: string };
+type Msg = { role: "user" | "assistant" | "agent" | "system"; content: string; id?: string; citations?: Cite[] };
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -46,7 +48,7 @@ function rand() {
 
 const ICON_CHAT = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
 const ICON_X = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
-const ICON_SEND = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>`;
+const ICON_SEND = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`;
 const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4M8 14h.01M16 14h.01"/></svg>`;
 
 (function boot() {
@@ -176,7 +178,10 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
       messagesEl.innerHTML = "";
       addMessage({ role: "assistant", content: config.greeting });
       for (const m of data.messages) {
-        if (m.role === "user" || m.role === "assistant" || m.role === "agent") addMessage(m);
+        if (m.role === "user" || m.role === "assistant" || m.role === "agent") {
+          const bubble = addMessage(m);
+          if (m.role === "assistant") addSources(bubble, m.content, m.citations);
+        }
         lastSeen = m.createdAt;
       }
       setStatus(data.conversation.status);
@@ -200,6 +205,7 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
     bubble.classList.add("wisp-typing");
     bubble.innerHTML = `<span></span><span></span><span></span>`;
     let acc = "";
+    let cites: Cite[] = [];
 
     await streamChat(
       `${base}/api/v1/chat`,
@@ -208,6 +214,9 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
         onMeta: (m) => {
           conversationId = m.conversationId;
           localStorage.setItem(convKey, m.conversationId);
+        },
+        onCitations: (c) => {
+          cites = c;
         },
         onDelta: (t) => {
           if (!acc) bubble.classList.remove("wisp-typing");
@@ -229,6 +238,7 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
         onDone: () => {
           bubble.classList.remove("wisp-typing");
           if (!acc && bubble.isConnected && status !== "handoff") bubble.remove();
+          if (acc && bubble.isConnected) addSources(bubble, acc, cites);
           lastSeen = new Date().toISOString();
         },
       },
@@ -273,6 +283,44 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
     messagesEl.appendChild(row);
     scroll();
     return bubble;
+  }
+
+  /**
+   * Lists the sources an answer cites under its bubble ("1 refund-policy.pdf, p. 2").
+   * Only passages the text actually points at with [n] are shown; pressing one
+   * opens the passage itself.
+   */
+  function addSources(bubble: HTMLElement, content: string, citations: Cite[] | undefined) {
+    const row = bubble.parentElement;
+    if (!row || !citations || citations.length === 0) return;
+    const numbers = citedNumbers(content, citations.length);
+    if (numbers.length === 0) return;
+
+    const list = el("div", "wisp-sources");
+    const quote = el("div", "wisp-quote wisp-hidden");
+    let open = 0;
+    for (const n of numbers) {
+      const c = citations[n - 1];
+      const item = el("button", "wisp-source", { type: "button", "aria-expanded": "false" });
+      const num = el("span", "wisp-source-n");
+      num.textContent = String(n);
+      const name = el("span", "wisp-source-name");
+      name.textContent = c.sourceName + (c.page ? `, p. ${c.page}` : "");
+      item.append(num, name);
+      if (c.excerpt) {
+        item.addEventListener("click", () => {
+          open = open === n ? 0 : n;
+          for (const other of Array.from(list.children)) other.setAttribute("aria-expanded", "false");
+          if (open) item.setAttribute("aria-expanded", "true");
+          quote.textContent = open ? `${c.excerpt}…` : "";
+          quote.classList.toggle("wisp-hidden", !open);
+          if (open) quote.scrollIntoView({ block: "nearest" });
+        });
+      }
+      list.appendChild(item);
+    }
+    row.append(list, quote);
+    scroll();
   }
 
   function scroll() {

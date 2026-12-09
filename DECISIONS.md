@@ -47,11 +47,11 @@ The widget is framework-free and the dashboard needs citations before the first 
 
 ## Widget in Shadow DOM, not an iframe
 
-Shadow DOM isolates styles both ways, loads in one request, and can read `localStorage` for the visitor id and conversation id on the host origin. It can also follow the host page's theme (`data-theme="auto"`), which an iframe cannot see. An iframe would isolate scripts too, but at the cost of a second document and postMessage plumbing. The widget bundle is 14 KB and has no dependencies.
+Shadow DOM isolates styles both ways, loads in one request, and can read `localStorage` for the visitor id and conversation id on the host origin. It can also follow the host page's theme (`data-theme="auto"`), which an iframe cannot see. An iframe would isolate scripts too, but at the cost of a second document and postMessage plumbing. The widget bundle is 17 KB and has no dependencies.
 
 ## Next.js 16 Cache Components
 
-Everything that depends on the session streams in behind `<Suspense>`: the sidebar badge and user menu are Suspense islands, and **every dashboard route has its own `loading.tsx`**. One boundary at the layout level is enough for the first load but not for navigations between sibling routes — Next's dev-time validation flags those as blocking — so each page brings its own skeleton and navigations are instant. `proxy.ts` does an optimistic cookie check so unauthenticated users never see the shell.
+Everything that depends on the session streams in behind `<Suspense>`: the navigation rail (handoff badge, plan, account menu) is one Suspense island, and **every dashboard route has its own `loading.tsx`**. One boundary at the layout level is enough for the first load but not for navigations between sibling routes — Next's dev-time validation flags those as blocking — so each page brings its own skeleton and navigations are instant. `proxy.ts` does an optimistic cookie check so unauthenticated users never see the shell.
 
 ## Billing: Stripe Checkout + webhooks, plan state lives in the database
 
@@ -70,6 +70,14 @@ Docker Compose and `npm run dev` used to read different files (`./.env` vs `web/
 ## Semantic design tokens instead of `dark:` variants
 
 Every colour is a CSS variable defined twice (light, dark) in `globals.css` and exposed as Tailwind classes (`bg-surface`, `text-fg-2`, `border-line`, `bg-brand`, `text-danger-text`…). Components never use raw palette classes, so dark mode needs no per-component work and the look stays consistent across marketing pages, dashboard, docs, emails and widget. The theme is applied by an inline script before first paint (`data-theme` on `<html>`), stored in `localStorage`, and follows the OS until the user chooses.
+
+## Colour by speaker, and one thread
+
+The palette has roles instead of decoration: **iris** is the assistant and anything Wisp does on its own, **ember** is a person (handoffs, agent replies, the reply button), and the **night frame** is the surface the product sits on. The same thin line with ring knots is used in exactly three places, each of which encodes a link: a citation tied to its passage, the steps of a sequence, and who holds a conversation. Because "which passages did the answer actually use" is the question the product exists to answer, the playground, the inbox and the widget all derive it the same way: the `[n]` markers in the answer, matched against the retrieved passages in order. One helper (`citedNumbers` in `lib/markdown-lite.ts`, next to the renderer that draws the rings) does it for all three, and it also reads the grouped form `[1, 2]` that some models write. Quoted passages are set in a serif (Literata) so "what your documents say" never looks like "what the bot says". Fonts are files in the repository, loaded with `next/font/local`: no request to a font service, at build time or in the browser.
+
+## Timestamps are formatted after hydration
+
+The server (UTC in Docker) does not know the browser's time zone. Formatting a date inside a client component therefore rendered one string on the server and another in the browser, React threw the server HTML for that subtree away and rendered it again, and text typed before that finished (an agent's reply) could be lost. `<LocalTime>` renders in UTC on the server and during hydration — identical on both sides — and switches to the reader's zone right after.
 
 ## Billing modes: Stripe, demo, off
 

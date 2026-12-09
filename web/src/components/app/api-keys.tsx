@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { LocalTime } from "@/components/ui/time";
 import { toast } from "@/components/ui/toast";
-import { formatDate } from "@/lib/utils";
 
 type Key = { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null };
 
@@ -23,9 +23,9 @@ export function ApiKeys({ keys }: { keys: Key[] }) {
   return (
     <div className="space-y-4">
       {fresh && (
-        <div className="rounded-xl border border-ok-line bg-ok-soft p-3.5">
-          <p className="text-xs font-medium text-ok-text">Copy your new key now — it won&apos;t be shown again.</p>
-          <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-surface py-1 pl-3 pr-1">
+        <div className="rounded-2xl bg-ok-soft p-4">
+          <p className="text-[13px] font-[550] text-ok-text">Copy your new key now — it won&apos;t be shown again.</p>
+          <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-surface py-1.5 pl-3.5 pr-1.5">
             <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-fg" data-testid="new-api-key">
               {fresh}
             </code>
@@ -60,18 +60,27 @@ export function ApiKeys({ keys }: { keys: Key[] }) {
       {keys.length === 0 ? (
         <p className="text-sm text-fg-3">No API keys yet.</p>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <ul className="divide-y divide-line border-y border-line">
           {keys.map((k) => (
-            <li key={k.id} className="flex items-center gap-3 px-3.5 py-2.5 text-sm">
-              <KeyRound className="size-4 shrink-0 text-fg-4" />
+            <li key={k.id} className="flex items-center gap-3.5 py-3 text-sm">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-fg-3">
+                <KeyRound className="size-4" strokeWidth={1.75} />
+              </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium text-fg">{k.name}</div>
-                <div className="truncate text-xs text-fg-3">
-                  <span className="font-mono">{k.prefix}…</span> · created {formatDate(k.createdAt)} · {k.lastUsedAt ? `last used ${formatDate(k.lastUsedAt)}` : "never used"}
+                <div className="truncate font-[550] text-fg">{k.name}</div>
+                <div className="truncate text-[13px] text-fg-3">
+                  <span className="font-mono text-xs">{k.prefix}…</span>, created <LocalTime value={k.createdAt} />,{" "}
+                  {k.lastUsedAt ? (
+                    <>
+                      last used <LocalTime value={k.lastUsedAt} />
+                    </>
+                  ) : (
+                    "never used"
+                  )}
                 </div>
               </div>
               <Button size="icon" variant="danger-ghost" title="Revoke" aria-label={`Revoke ${k.name}`} onClick={() => setRevoking(k)}>
-                <Trash2 className="size-4" />
+                <Trash2 className="size-4" strokeWidth={1.75} />
               </Button>
             </li>
           ))}

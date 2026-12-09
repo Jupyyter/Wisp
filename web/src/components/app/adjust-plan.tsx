@@ -99,11 +99,12 @@ export function AdjustPlan({ currentPlan, mode, testMode, cancelScheduled, perio
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={openDialog} disabled={mode === "off" || !canManage} title={!canManage ? "Only the workspace owner can change the plan" : undefined}>
+        {/* These two sit on the night plan panel (see the billing page). */}
+        <Button variant="inverse" onClick={openDialog} disabled={mode === "off" || !canManage} title={!canManage ? "Only the workspace owner can change the plan" : undefined}>
           <SlidersHorizontal className="size-4" /> Adjust plan
         </Button>
         {mode === "stripe" && hasCustomer && (
-          <Button variant="outline" onClick={openPortal} loading={portalBusy}>
+          <Button variant="frame-outline" onClick={openPortal} loading={portalBusy}>
             Invoices &amp; payment <ExternalLink className="size-3.5" />
           </Button>
         )}
@@ -141,17 +142,17 @@ export function AdjustPlan({ currentPlan, mode, testMode, cancelScheduled, perio
                 data-plan={id}
                 onClick={() => setSelected(id)}
                 className={cn(
-                  "relative rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+                  "relative rounded-2xl border-[1.5px] p-5 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
                   isSelected ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-line-strong",
                 )}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-fg">{plan.name}</span>
+                <div className="flex min-h-6 items-center justify-between gap-2">
+                  <span className="text-[15px] font-semibold text-fg">{plan.name}</span>
                   <span className="flex items-center gap-1.5">
                     {isCurrent && <Badge tone={isSelected ? "brand" : "neutral"}>{cancelScheduled && id === "pro" ? "Until period end" : "Current"}</Badge>}
                     <span
                       className={cn(
-                        "flex size-4 items-center justify-center rounded-full border",
+                        "flex size-5 items-center justify-center rounded-full border-[1.5px]",
                         isSelected ? "border-brand bg-brand text-brand-fg" : "border-line-strong",
                       )}
                       aria-hidden
@@ -160,12 +161,12 @@ export function AdjustPlan({ currentPlan, mode, testMode, cancelScheduled, perio
                     </span>
                   </span>
                 </div>
-                <div className="mt-2 text-2xl font-semibold tracking-tight text-fg">{priceLabel(plan)}</div>
-                <p className="mt-1 text-xs text-fg-3">{plan.tagline}</p>
-                <ul className="mt-3 space-y-1.5 text-[13px] text-fg-2">
+                <div className="mt-3 text-[2rem] font-light leading-none tracking-[-0.03em] tabular-nums text-fg">{priceLabel(plan)}</div>
+                <p className="mt-2 text-[13px] text-fg-3">{plan.tagline}</p>
+                <ul className="mt-4 space-y-2 text-sm text-fg-2">
                   {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2">
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-ok" /> {f}
+                    <li key={f} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 size-4 shrink-0 text-brand-text" strokeWidth={2.25} /> {f}
                     </li>
                   ))}
                 </ul>

@@ -10,11 +10,14 @@ export function CopyButton({
   label = "Copy",
   className,
   bordered = false,
+  tone = "stage",
 }: {
   value: string;
   label?: string;
   className?: string;
   bordered?: boolean;
+  /** "code" when the button sits on a night code panel. */
+  tone?: "stage" | "code";
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -42,10 +45,16 @@ export function CopyButton({
       onClick={copy}
       aria-label={copied ? "Copied" : `${label} to clipboard`}
       className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
+        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-[550] transition-colors",
         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
-        copied ? "text-ok-text" : "text-fg-3 hover:bg-surface-3 hover:text-fg",
-        bordered && "border border-line bg-surface hover:bg-surface-2",
+        tone === "code"
+          ? copied
+            ? "text-frame-ok"
+            : "text-code-muted hover:bg-white/10 hover:text-code-fg"
+          : copied
+            ? "text-ok-text"
+            : "text-fg-3 hover:bg-surface-3 hover:text-fg",
+        bordered && "border border-line-strong bg-surface hover:bg-surface-2",
         className,
       )}
     >

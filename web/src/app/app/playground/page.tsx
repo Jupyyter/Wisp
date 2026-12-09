@@ -14,7 +14,7 @@ export default async function PlaygroundPage() {
   return (
     <>
       <PageHeader title="Playground" description="Chat with your assistant and inspect exactly what it retrieved." />
-      <Playground botName={bot.name} greeting={bot.greeting} hasSources={Number(n) > 0} />
+      <Playground botName={bot.name} greeting={bot.greeting || "Hi! Ask me anything about our product."} hasSources={Number(n) > 0} />
     </>
   );
 }

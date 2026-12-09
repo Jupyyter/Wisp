@@ -2,24 +2,35 @@ import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline" | "danger-ghost";
+/**
+ * primary        the main action on a page (iris)
+ * human          an action taken as a person: replying, taking a conversation over (ember)
+ * secondary      a strong but neutral action (ink)
+ * outline, ghost quiet actions
+ * danger, danger-ghost  destructive actions
+ * inverse, frame, frame-outline  for use on the night frame
+ */
+type Variant = "primary" | "human" | "secondary" | "ghost" | "danger" | "outline" | "danger-ghost" | "inverse" | "frame" | "frame-outline";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary:
-    "bg-brand text-brand-fg hover:bg-brand-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_1px_2px_rgb(0_0_0/0.18)]",
+  primary: "bg-brand text-brand-fg hover:bg-brand-hover",
+  human: "bg-human text-human-fg hover:bg-human-hover",
   secondary: "bg-fg text-bg hover:opacity-90",
-  outline: "border border-line bg-surface text-fg hover:bg-surface-2 hover:border-line-strong",
+  outline: "border border-line-strong bg-surface text-fg hover:border-fg-4 hover:bg-surface-2",
   ghost: "text-fg-2 hover:bg-surface-2 hover:text-fg",
   danger: "bg-danger text-white hover:bg-danger-hover",
   "danger-ghost": "text-fg-3 hover:bg-danger-soft hover:text-danger-text",
+  inverse: "bg-frame-fg text-frame hover:bg-white",
+  frame: "text-frame-fg-2 hover:bg-frame-2 hover:text-frame-fg",
+  "frame-outline": "border border-frame-line text-frame-fg hover:border-frame-fg-3 hover:bg-frame-2",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-sm gap-2 rounded-xl",
-  lg: "h-12 px-6 text-[15px] gap-2 rounded-xl",
-  icon: "size-8 rounded-lg",
+  sm: "h-8 px-3.5 text-[13px] gap-1.5",
+  md: "h-10 px-[1.125rem] text-sm gap-2",
+  lg: "h-12 px-6 text-[15px] gap-2",
+  icon: "size-8",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -30,9 +41,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 export function buttonClass({ variant = "primary", size = "md", className }: { variant?: Variant; size?: Size; className?: string } = {}) {
   return cn(
-    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium transition-colors",
+    "inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full font-[550] transition-colors",
     "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
-    "disabled:pointer-events-none disabled:opacity-55",
+    "disabled:pointer-events-none disabled:opacity-50",
     variants[variant],
     sizes[size],
     className,

@@ -28,8 +28,8 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description="Configure the assistant, embed it, and manage API access." />
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-12">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           <Card>
             <CardHeader title="Assistant" description="Name, greeting and the instructions the model follows." />
             <CardBody>
@@ -62,72 +62,86 @@ export default async function SettingsPage() {
           </Card>
         </div>
 
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader title="Website widget" description="Paste before the closing body tag." />
-            <CardBody>
-              <CodeBlock code={embedSnippet(env.appUrl, bot.publicKey)} language="html" />
-              <p className="mt-3 text-xs leading-relaxed text-fg-3">
-                The key in the snippet is public: it can only chat with this bot, never read your data.{" "}
-                <Link href={`/demo?key=${bot.publicKey}`} className="font-medium text-brand-text hover:underline">
-                  Open the demo page →
-                </Link>
-              </p>
-            </CardBody>
-          </Card>
+        <div className="min-w-0 space-y-10 lg:col-span-5 lg:pt-1">
+          <section>
+            <SideHeading title="Website widget" description="Paste before the closing body tag." />
+            <CodeBlock className="mt-4" code={embedSnippet(env.appUrl, bot.publicKey)} language="html" />
+            <p className="mt-3 text-[13px] leading-relaxed text-fg-3">
+              The key in the snippet is public: it can only chat with this bot, never read your data.{" "}
+              <Link href={`/demo?key=${bot.publicKey}`} className={linkClass}>
+                Open the demo page
+              </Link>
+            </p>
+          </section>
 
-          <Card>
-            <CardHeader title="REST API" description="The same streaming protocol the widget uses." />
-            <CardBody>
-              <CodeBlock code={curl} language="bash" title="cURL" />
-              <p className="mt-3 text-xs leading-relaxed text-fg-3">
-                The response is an event stream (<Code>meta</Code>, <Code>citations</Code>, <Code>delta</Code>, <Code>handoff</Code>, <Code>done</Code>). Full reference
-                in the{" "}
-                <Link href="/docs" className="font-medium text-brand-text hover:underline">
-                  API docs
-                </Link>
-                .
-              </p>
-            </CardBody>
-          </Card>
+          <section>
+            <SideHeading title="REST API" description="The same streaming protocol the widget uses." />
+            <CodeBlock className="mt-4" code={curl} language="bash" title="cURL" />
+            <p className="mt-3 text-[13px] leading-relaxed text-fg-3">
+              The response is an event stream (<Code>meta</Code>, <Code>citations</Code>, <Code>delta</Code>, <Code>handoff</Code>, <Code>done</Code>). Full reference in
+              the{" "}
+              <Link href="/docs" className={linkClass}>
+                API docs
+              </Link>
+              .
+            </p>
+          </section>
 
-          <Card>
-            <CardHeader
+          <section>
+            <SideHeading
               title="Server configuration"
               description="Read from the .env file when the server starts."
-              action={<Badge tone={config.aiProvider === "mock" ? "warn" : "ok"}>{config.aiProvider === "mock" ? "Mock AI" : "Live AI"}</Badge>}
+              action={
+                <Badge tone={config.aiProvider === "mock" ? "warn" : "ok"} dot>
+                  {config.aiProvider === "mock" ? "Mock AI" : "Live AI"}
+                </Badge>
+              }
             />
-            <CardBody className="space-y-3">
-              <dl className="divide-y divide-line text-sm">
-                <Row label="Chat provider" value={config.aiProvider} />
-                <Row label="Chat model" value={config.chatModel} />
-                <Row label="Embeddings" value={`${config.embeddingProvider} · ${config.embeddingModel}`} />
-                <Row label="Email" value={env.smtpHost ? `SMTP · ${env.smtpHost}` : "not configured (logged)"} />
-                <Row label="Billing" value={billingMode() === "stripe" ? "Stripe" : billingMode() === "demo" ? "demo mode" : "off"} />
-              </dl>
+            <dl className="mt-4 divide-y divide-line border-y border-line text-sm">
+              <Row label="Chat provider" value={config.aiProvider} />
+              <Row label="Chat model" value={config.chatModel} />
+              <Row label="Embeddings" value={`${config.embeddingProvider}, ${config.embeddingModel}`} />
+              <Row label="Email" value={env.smtpHost ? `SMTP, ${env.smtpHost}` : "not configured (logged)"} />
+              <Row label="Billing" value={billingMode() === "stripe" ? "Stripe" : billingMode() === "demo" ? "demo mode" : "off"} />
+            </dl>
+            <div className="mt-4 space-y-3">
               {warnings.map((w) => (
-                <Notice key={w} tone="danger" className="text-xs">
+                <Notice key={w} tone="danger" className="text-[13px]">
                   {w}
                 </Notice>
               ))}
               {config.aiProvider === "mock" && warnings.length === 0 && (
-                <Notice tone="warn" className="text-xs">
+                <Notice tone="warn" className="text-[13px]">
                   Mock mode: answers quote the best-matching passage instead of calling an LLM. Add <Code>ANTHROPIC_API_KEY</Code> or <Code>OPENAI_API_KEY</Code> to the{" "}
                   <Code>.env</Code> file next to <Code>docker-compose.yml</Code>, then restart (<Code>docker compose up -d</Code>, or stop and re-run{" "}
                   <Code>npm run dev</Code>).
                 </Notice>
               )}
-            </CardBody>
-          </Card>
+            </div>
+          </section>
         </div>
       </div>
     </>
   );
 }
 
+const linkClass = "font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text";
+
+function SideHeading({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        <h2 className="text-base font-semibold tracking-[-0.01em] text-fg">{title}</h2>
+        <p className="mt-0.5 text-sm text-fg-3">{description}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0">
+    <div className="flex items-center justify-between gap-4 py-2.5">
       <dt className="text-fg-3">{label}</dt>
       <dd className="min-w-0 truncate font-mono text-[13px] text-fg" title={value}>
         {value}

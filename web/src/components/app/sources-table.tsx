@@ -7,8 +7,9 @@ import { deleteSources, reindexSources } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 import { Badge, EmptyState } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/modal";
+import { LocalTime } from "@/components/ui/time";
 import { toast } from "@/components/ui/toast";
-import { cn, timeAgo } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export type SourceRow = {
   id: string;
@@ -23,11 +24,14 @@ export type SourceRow = {
   stale: boolean;
 };
 
-const icons: Record<string, React.ComponentType<{ className?: string }>> = {
+const icons: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   pdf: FileText,
   url: Globe,
   text: TextQuote,
 };
+
+/** What a source is, in words, for the line under its name. */
+const kinds: Record<string, string> = { pdf: "PDF document", url: "Web page", text: "Text" };
 
 export function SourcesTable({ sources }: { sources: SourceRow[] }) {
   const router = useRouter();
@@ -96,7 +100,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
   return (
     <>
       {staleCount > 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn-text">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warn-soft px-5 py-3.5 text-sm text-warn-text">
           <span>
             {staleCount} source{staleCount > 1 ? "s were" : " was"} indexed with a different embedding model and {staleCount > 1 ? "are" : "is"} ignored by search until
             re-indexed.
@@ -107,9 +111,9 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
-        {/* Bulk action bar — replaces the header row while something is selected */}
-        <div className={cn("flex h-12 items-center gap-3 border-b border-line px-4", selected.size > 0 ? "bg-brand-soft" : "bg-surface-2")}>
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+        {/* Bulk action bar: replaces the count while something is selected */}
+        <div className={cn("flex h-14 items-center gap-3 border-b border-line pl-5 pr-3 transition-colors", selected.size > 0 && "bg-brand-soft")}>
           <input
             type="checkbox"
             aria-label={allSelected ? "Deselect all" : "Select all"}
@@ -122,7 +126,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
           />
           {selected.size > 0 ? (
             <>
-              <span className="text-sm font-medium text-brand-text">{selected.size} selected</span>
+              <span className="pl-2 text-sm font-[550] text-brand-text">{selected.size} selected</span>
               <div className="ml-auto flex items-center gap-1.5">
                 <Button size="sm" variant="outline" onClick={() => reindex([...selected])} disabled={pending}>
                   <RefreshCw className="size-3.5" /> Re-index
@@ -141,14 +145,14 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
               </div>
             </>
           ) : (
-            <span className="text-xs font-medium uppercase tracking-wide text-fg-3">
+            <span className="pl-2 text-sm text-fg-3">
               {sources.length} source{sources.length > 1 ? "s" : ""}
             </span>
           )}
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[680px] text-sm">
             <thead className="sr-only">
               <tr>
                 <th>Select</th>
@@ -165,8 +169,8 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
                 const Icon = icons[s.type] ?? FileText;
                 const isSelected = selected.has(s.id);
                 return (
-                  <tr key={s.id} className={cn("transition-colors", isSelected ? "bg-brand-soft/40" : "hover:bg-surface-2/60")}>
-                    <td className="w-10 py-3 pl-4">
+                  <tr key={s.id} className={cn("transition-colors", isSelected ? "bg-brand-soft/50" : "hover:bg-surface-2/60")}>
+                    <td className="w-10 py-3.5 pl-5">
                       <input
                         type="checkbox"
                         aria-label={`Select ${s.name}`}
@@ -175,32 +179,36 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
                         onChange={() => toggle(s.id)}
                       />
                     </td>
-                    <td className="max-w-0 py-3 pl-2 pr-3" style={{ width: "46%" }}>
-                      <div className="flex items-center gap-3">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-3">
-                          <Icon className="size-4" />
+                    <td className="max-w-0 py-3.5 pl-2 pr-3" style={{ width: "44%" }}>
+                      <div className="flex items-center gap-3.5">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-fg-3">
+                          <Icon className="size-4" strokeWidth={1.75} />
                         </span>
                         <div className="min-w-0">
-                          <div className="truncate font-medium text-fg" title={s.name}>
+                          <div className="truncate font-[550] text-fg" title={s.name}>
                             {s.name}
                           </div>
-                          {s.url && <div className="truncate text-xs text-fg-3">{s.url}</div>}
-                          {s.status === "failed" && s.error && <div className="mt-0.5 text-xs text-danger-text">{s.error}</div>}
+                          <div className="truncate text-[13px] text-fg-3" title={s.url ?? undefined}>
+                            {s.url ?? kinds[s.type] ?? s.type}
+                          </div>
+                          {s.status === "failed" && s.error && <div className="mt-0.5 text-[13px] text-danger-text">{s.error}</div>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td className="px-3 py-3.5">
                       <StatusBadge status={s.status} stale={s.stale} />
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-fg-2" title="Chunks in the vector store">
-                      {s.chunkCount} <span className="text-fg-4">chunks</span>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-fg-2" title="Chunks in the vector store">
+                      {s.chunkCount} <span className="text-fg-3">{s.chunkCount === 1 ? "chunk" : "chunks"}</span>
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-fg-3">{s.charCount.toLocaleString("en-US")} chars</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-fg-3">{timeAgo(s.createdAt)}</td>
-                    <td className="py-3 pl-1 pr-3">
+                    <td className="whitespace-nowrap px-3 py-3.5 text-right tabular-nums text-fg-3">{s.charCount.toLocaleString("en-US")} chars</td>
+                    <td className="whitespace-nowrap px-3 py-3.5 text-fg-3">
+                      <LocalTime value={s.createdAt} mode="ago" />
+                    </td>
+                    <td className="py-3.5 pl-1 pr-3">
                       <div className="flex justify-end gap-0.5">
                         <Button size="icon" variant="ghost" title="Re-index" aria-label={`Re-index ${s.name}`} disabled={pending} onClick={() => reindex([s.id])}>
-                          <RefreshCw className="size-4" />
+                          <RefreshCw className="size-4" strokeWidth={1.75} />
                         </Button>
                         <Button
                           size="icon"
@@ -210,7 +218,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
                           disabled={pending}
                           onClick={() => setConfirm({ ids: [s.id], label: `“${s.name}”` })}
                         >
-                          <Trash2 className="size-4" />
+                          <Trash2 className="size-4" strokeWidth={1.75} />
                         </Button>
                       </div>
                     </td>
@@ -241,20 +249,37 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
 }
 
 export function StatusBadge({ status, stale }: { status: string; stale?: boolean }) {
-  if (stale) return <Badge tone="warn">Re-index needed</Badge>;
+  if (stale)
+    return (
+      <Badge tone="warn" dot>
+        Re-index needed
+      </Badge>
+    );
   switch (status) {
     case "ready":
-      return <Badge tone="ok">Ready</Badge>;
+      return (
+        <Badge tone="ok" dot>
+          Ready
+        </Badge>
+      );
     case "processing":
       return (
-        <Badge tone="info">
-          <span className="size-1.5 animate-pulse rounded-full bg-info" /> Indexing
+        <Badge tone="info" dot pulse>
+          Indexing
         </Badge>
       );
     case "queued":
-      return <Badge tone="warn">Queued</Badge>;
+      return (
+        <Badge tone="neutral" dot>
+          Queued
+        </Badge>
+      );
     case "failed":
-      return <Badge tone="danger">Failed</Badge>;
+      return (
+        <Badge tone="danger" dot>
+          Failed
+        </Badge>
+      );
     default:
       return <Badge>{status}</Badge>;
   }

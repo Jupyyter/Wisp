@@ -10,8 +10,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function SignupPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight text-fg">Create your workspace</h1>
-      <p className="mb-6 mt-1 text-sm text-fg-3">A bot is created for you the moment you sign up.</p>
+      <h1 className="title text-[1.75rem] text-fg">Create your workspace</h1>
+      <p className="mb-7 mt-2 text-[15px] leading-relaxed text-fg-3">A bot is created for you the moment you sign up.</p>
       {/* The chosen plan comes from the URL (?plan=pro), which is request data. */}
       <Suspense fallback={<AuthForm mode="signup" />}>
         <SignupForm searchParams={searchParams} />

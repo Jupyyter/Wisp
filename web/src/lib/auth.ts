@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { env } from "@/lib/env";
+import { env, socialProviders } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { bootstrapWorkspaceForUser } from "@/lib/workspace";
 
@@ -19,10 +20,46 @@ function trustedOrigins(): string[] {
 /** Minutes a password-reset link stays valid. */
 export const RESET_LINK_MINUTES = 60;
 
+/**
+ * "Continue with Google / GitHub". A provider is only registered when both of
+ * its values are in .env, so a fresh checkout works without any OAuth setup.
+ *
+ * Redirect URLs to register with the provider:
+ *   <APP_URL>/api/auth/callback/google
+ *   <APP_URL>/api/auth/callback/github
+ */
+function configuredSocialProviders() {
+  const enabled = socialProviders();
+  return {
+    ...(enabled.includes("google") && {
+      google: {
+        clientId: env.googleClientId,
+        clientSecret: env.googleClientSecret,
+        // Always show Google's account chooser instead of silently reusing
+        // whichever Google account the browser happens to be signed in to.
+        prompt: "select_account" as const,
+      },
+    }),
+    ...(enabled.includes("github") && {
+      github: {
+        clientId: env.githubClientId,
+        clientSecret: env.githubClientSecret,
+        // Use the GitHub username (login) as the display name rather than the
+        // optional "real name" field of the profile.
+        mapProfileToUser: (profile: { login: string }) => ({ name: profile.login }),
+      },
+    }),
+  };
+}
+
 export const auth = betterAuth({
   baseURL: env.appUrl,
   secret: env.authSecret,
   trustedOrigins: trustedOrigins(),
+  // OAuth problems that happen before Better Auth knows which page started the
+  // sign-in (an expired or foreign `state`) land on our login page, which
+  // explains them, instead of on a bare error page.
+  onAPIError: { errorURL: `${env.appUrl}/login` },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
@@ -39,6 +76,10 @@ export const auth = betterAuth({
     // Signing out everywhere after a reset is what users expect when an
     // account may have been compromised.
     revokeSessionsOnPasswordReset: true,
+    // Completing a reset proves the person controls the mailbox.
+    onPasswordReset: async ({ user }) => {
+      await db.update(schema.user).set({ emailVerified: true }).where(eq(schema.user.id, user.id));
+    },
     sendResetPassword: async ({ user, token }) => {
       await sendMail({
         to: user.email,
@@ -50,6 +91,31 @@ export const auth = betterAuth({
         cta: { label: "Choose a new password", url: `${env.appUrl}/reset-password?token=${encodeURIComponent(token)}` },
         footer: `This link expires in ${RESET_LINK_MINUTES} minutes and can be used once. If you didn't ask for it, you can ignore this email — your password stays the same.`,
       });
+    },
+  },
+  socialProviders: configuredSocialProviders(),
+  account: {
+    accountLinking: {
+      enabled: true,
+      // A signed-in user may connect a Google/GitHub account that uses another
+      // email address (Settings → Sign-in methods). Automatic linking by email
+      // on sign-in keeps Better Auth's default: it only happens when the
+      // existing account's email is verified, so nobody can pre-register
+      // someone else's address and wait for them to "Continue with Google".
+      allowDifferentEmails: true,
+    },
+  },
+  // Rate limiting is on in production builds. Better Auth's default for the
+  // sign-in routes is 3 requests per 10 seconds, which a person signing out
+  // and back in a few times in a row runs into. Counting per minute keeps the
+  // same ceiling for password guessing (about 20 tries a minute per address)
+  // without locking out ordinary use.
+  rateLimit: {
+    customRules: {
+      "/sign-in/email": { window: 60, max: 20 },
+      "/sign-up/email": { window: 60, max: 10 },
+      // Starting a Google/GitHub sign-in involves no secret that could be guessed.
+      "/sign-in/social": { window: 60, max: 30 },
     },
   },
   session: {

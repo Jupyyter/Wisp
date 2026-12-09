@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { BookOpenText, CreditCard, Inbox, LayoutDashboard, MessageSquareText, Settings } from "lucide-react";
+import { UserMenu } from "@/components/app/user-menu";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -20,97 +23,128 @@ function isActive(pathname: string | null, item: (typeof NAV)[number]) {
   return item.exact ? pathname === item.href : pathname.startsWith(item.href);
 }
 
-type SidebarProps = { handoffCount?: number; planName?: string };
+export type AppNavProps = {
+  handoffCount?: number;
+  planName?: string;
+  /** Signed-in user; absent while the shell is still loading. */
+  user?: { name: string; email: string; workspace: string };
+};
 
-/** Static shells used as Suspense fallbacks (no hooks, so they can prerender). */
-export function SidebarShell() {
-  return <SidebarFrame pathname={null} />;
-}
-export function MobileNavShell() {
-  return <MobileNavFrame pathname={null} />;
-}
-
-export function Sidebar(props: SidebarProps) {
-  return <SidebarFrame pathname={usePathname()} {...props} />;
-}
-export function MobileNav(props: SidebarProps) {
-  return <MobileNavFrame pathname={usePathname()} {...props} />;
+/** Static shell used as the Suspense fallback (no hooks, so it can prerender). */
+export function AppNavShell() {
+  return <AppNavFrame pathname={null} />;
 }
 
+/**
+ * The dashboard's navigation, drawn on the night frame around the stage:
+ * a rail on the left from tablet width up, a top bar with a scrolling row of
+ * links on phones. Account and theme live at the foot of the rail, so the
+ * stage keeps its full height for the work.
+ */
+export function AppNav(props: AppNavProps) {
+  return <AppNavFrame pathname={usePathname()} {...props} />;
+}
+
+/** People waiting for a human: ember, the colour of everything a person has to do. */
 function HandoffCount({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span className="ml-auto rounded-full bg-warn-soft px-1.5 text-[11px] font-semibold text-warn-text ring-1 ring-inset ring-warn-line">
+    <span className="ml-auto min-w-5 rounded-full bg-frame-human px-1.5 text-center text-[11px] font-bold leading-5 text-frame tabular-nums" title={`${n} waiting for a human`}>
       {n}
     </span>
   );
 }
 
-function SidebarFrame({ pathname, handoffCount = 0, planName }: SidebarProps & { pathname: string | null }) {
-  return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface md:flex">
-      <div className="flex h-16 items-center px-5">
-        <Link href="/app" aria-label="Dashboard">
-          <Logo />
-        </Link>
-      </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {NAV.map((item) => {
-          const active = isActive(pathname, item);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
-                active ? "bg-brand-soft text-brand-text" : "text-fg-2 hover:bg-surface-2 hover:text-fg",
-              )}
-            >
-              <item.icon className={cn("size-4", active ? "text-brand-text" : "text-fg-4")} />
-              {item.label}
-              {item.href === "/app/conversations" && <HandoffCount n={handoffCount} />}
-            </Link>
-          );
-        })}
-      </nav>
-      {planName && (
-        <Link
-          href="/app/billing"
-          className="m-3 flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-xs transition-colors hover:border-line-strong"
-        >
-          <span className="text-fg-3">
-            Plan <span className="ml-1 font-semibold text-fg">{planName}</span>
-          </span>
-          <span className="font-medium text-brand-text">Adjust</span>
-        </Link>
-      )}
-    </aside>
-  );
-}
+function AppNavFrame({ pathname, handoffCount = 0, planName, user }: AppNavProps & { pathname: string | null }) {
+  // On phones the links scroll sideways: bring the current one into view after each navigation.
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    strip.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [pathname]);
 
-/** Horizontal tab bar shown instead of the sidebar on small screens. */
-function MobileNavFrame({ pathname, handoffCount = 0 }: SidebarProps & { pathname: string | null }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-line bg-surface px-3 py-2 md:hidden">
-      {NAV.map((item) => {
-        const active = isActive(pathname, item);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors",
-              active ? "bg-brand-soft text-brand-text" : "text-fg-2 hover:bg-surface-2",
-            )}
-          >
-            <item.icon className="size-3.5" />
-            {item.label}
-            {item.href === "/app/conversations" && <HandoffCount n={handoffCount} />}
+    <>
+      {/* Rail: tablet and up */}
+      <aside className="on-frame sticky top-2.5 hidden h-[calc(100dvh-1.25rem)] w-[15rem] shrink-0 flex-col text-frame-fg md:flex">
+        <div className="flex h-16 items-center px-4">
+          <Link href="/app" aria-label="Dashboard" className="rounded-full">
+            <Logo tone="frame" />
           </Link>
-        );
-      })}
-    </nav>
+        </div>
+        <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3" aria-label="Dashboard">
+          {NAV.map((item) => {
+            const active = isActive(pathname, item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-10 items-center gap-3 rounded-full px-3.5 text-[15px] transition-colors",
+                  active ? "bg-frame-2 font-[550] text-frame-fg" : "text-frame-fg-2 hover:bg-frame-2/60 hover:text-frame-fg",
+                )}
+              >
+                <item.icon className={cn("size-[18px]", active ? "text-brand-300" : "text-frame-fg-3")} strokeWidth={1.75} />
+                {item.label}
+                {item.href === "/app/conversations" && <HandoffCount n={handoffCount} />}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="space-y-1.5 px-2 pb-2">
+          <div className="flex items-center gap-1.5">
+            {planName ? (
+              <Link
+                href="/app/billing"
+                className="flex h-10 min-w-0 flex-1 items-center justify-between rounded-full border border-frame-line px-4 text-[13px] text-frame-fg-2 transition-colors hover:border-frame-fg-3 hover:text-frame-fg"
+              >
+                <span className="truncate">
+                  <span className="font-[550] text-frame-fg">{planName}</span> plan
+                </span>
+                <span className="font-[550] text-brand-300">Adjust</span>
+              </Link>
+            ) : (
+              <div className="flex-1" />
+            )}
+            <ThemeToggle tone="frame" placement="up" />
+          </div>
+          {user ? <UserMenu {...user} variant="rail" /> : <div className="h-12 animate-pulse rounded-full bg-frame-2" />}
+        </div>
+      </aside>
+
+      {/* Phones: top bar and a scrolling row of links */}
+      <div className="on-frame text-frame-fg md:hidden">
+        <div className="flex h-14 items-center justify-between gap-3 px-4">
+          <Link href="/app" aria-label="Dashboard" className="rounded-full">
+            <Logo tone="frame" />
+          </Link>
+          <div className="flex items-center gap-1">
+            <ThemeToggle tone="frame" />
+            {user ? <UserMenu {...user} variant="bar" /> : <div className="size-9 animate-pulse rounded-full bg-frame-2" />}
+          </div>
+        </div>
+        <nav ref={strip} className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none]" aria-label="Dashboard">
+          {NAV.map((item) => {
+            const active = isActive(pathname, item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm transition-colors",
+                  active ? "bg-frame-2 font-[550] text-frame-fg" : "text-frame-fg-2 hover:text-frame-fg",
+                )}
+              >
+                <item.icon className={cn("size-4", active ? "text-brand-300" : "text-frame-fg-3")} strokeWidth={1.75} />
+                {item.label}
+                {item.href === "/app/conversations" && <HandoffCount n={handoffCount} />}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+    </>
   );
 }

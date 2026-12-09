@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Forgot password" };
 export default function ForgotPasswordPage() {
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight text-fg">Forgot your password?</h1>
-      <p className="mb-6 mt-1 text-sm text-fg-3">Enter your email and we&apos;ll send you a link to choose a new one.</p>
+      <h1 className="title text-[1.75rem] text-fg">Forgot your password?</h1>
+      <p className="mb-7 mt-2 text-[15px] leading-relaxed text-fg-3">Enter your email and we&apos;ll send you a link to choose a new one.</p>
       <ForgotPasswordForm />
       <Suspense fallback={null}>
         <MailSetupHint />

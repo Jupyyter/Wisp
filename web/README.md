@@ -16,7 +16,8 @@ Layout:
 
 - `src/app` — routes. `app/*` is the dashboard, `api/v1/*` the public API, `api/internal/*` the worker API, `api/billing/*` Stripe.
 - `src/app/globals.css` — design tokens for light and dark mode. Components use the semantic classes (`bg-surface`, `text-fg-2`, `border-line`…), never raw colours.
-- `src/components/ui` — shared primitives (Button, Input, Card, Modal, Toast, CodeBlock, ThemeToggle).
+- `src/app/fonts` + `src/app/fonts.ts` — bundled typefaces (SUSE for the interface, Literata for quoted passages), loaded with `next/font/local`.
+- `src/components/ui` — shared primitives (Button, Input, Card, Modal, Toast, CodeBlock, ThemeToggle, Knot, ThreadLink, LocalTime).
 - `src/lib/ai` — embeddings, retrieval, model providers (incl. mock), the SSE chat pipeline.
 - `src/lib/billing.ts`, `src/lib/mail.ts`, `src/lib/jobs.ts`, `src/lib/env.ts` — billing, email, ingest jobs, configuration.
 - `src/widget` — the embeddable widget (built by `scripts/build-widget.mjs`).
