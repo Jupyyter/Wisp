@@ -20,6 +20,16 @@ export function generateApiKey() {
   return { key, prefix: key.slice(0, 12), hash: hashApiKey(key) };
 }
 
+/** Token of an invite link (`/invite/<token>`): long enough that it can't be guessed. */
+export function generateInviteToken() {
+  return randomString(28);
+}
+
+/** Short random suffix for project slugs that are already taken. */
+export function randomSuffix(length = 4) {
+  return randomString(length);
+}
+
 export function hashApiKey(key: string) {
   return createHash("sha256").update(key).digest("hex");
 }

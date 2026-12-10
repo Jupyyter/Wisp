@@ -1,7 +1,10 @@
-import { PageSkeleton } from "@/components/app/page-skeleton";
+import { Mark } from "@/components/logo";
 
-// Each dashboard route has its own boundary so navigating between sibling
-// pages shows this placeholder instantly instead of blocking on data.
+/** Shown for the moment it takes /app to work out which project to open. */
 export default function Loading() {
-  return <PageSkeleton variant="cards" />;
+  return (
+    <div className="on-frame flex flex-1 items-center justify-center" aria-busy="true" aria-label="Loading">
+      <Mark className="size-9 animate-pulse text-frame-accent" />
+    </div>
+  );
 }

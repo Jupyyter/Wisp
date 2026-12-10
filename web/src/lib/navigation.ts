@@ -11,3 +11,8 @@
 export function reloadTo(path: string) {
   window.location.assign(path);
 }
+
+/** Pages a sign-in may continue to: the dashboard, or the invite link that sent the person here. */
+export function isSafeNext(next: string | null | undefined): next is string {
+  return Boolean(next && (next === "/app" || next.startsWith("/app/") || next.startsWith("/app?") || /^\/invite\/[a-z0-9]+$/.test(next)));
+}

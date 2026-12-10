@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { formatDate, timeAgo } from "@/lib/utils";
+import { formatDate, formatDay, timeAgo } from "@/lib/utils";
 
 const noop = () => () => {};
 
@@ -14,7 +14,7 @@ const noop = () => () => {};
  * date directly inside a client component would render differently on the
  * two sides and make React throw the server-rendered page away.
  */
-export function LocalTime({ value, mode = "date", className }: { value: string | Date; mode?: "date" | "ago"; className?: string }) {
+export function LocalTime({ value, mode = "date", className }: { value: string | Date; mode?: "date" | "day" | "ago"; className?: string }) {
   const hydrated = useSyncExternalStore(
     noop,
     () => true,
@@ -25,7 +25,7 @@ export function LocalTime({ value, mode = "date", className }: { value: string |
   return (
     // "ago" also depends on the current second, which may tick between the two renders.
     <time dateTime={iso} className={className} title={hydrated ? new Date(iso).toLocaleString() : undefined} suppressHydrationWarning>
-      {mode === "ago" ? timeAgo(iso, zone) : formatDate(iso, zone)}
+      {mode === "ago" ? timeAgo(iso, zone) : mode === "day" ? formatDay(iso, zone) : formatDate(iso, zone)}
     </time>
   );
 }

@@ -30,8 +30,9 @@ function formatSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-async function postSource(fields: Record<string, string | File>): Promise<string | null> {
+async function postSource(projectId: string, fields: Record<string, string | File>): Promise<string | null> {
   const fd = new FormData();
+  fd.set("projectId", projectId);
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
   try {
     const res = await fetch("/api/sources", { method: "POST", body: fd });
@@ -43,7 +44,7 @@ async function postSource(fields: Record<string, string | File>): Promise<string
   }
 }
 
-export function AddSourceDialog() {
+export function AddSourceDialog({ projectId }: { projectId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("files");
@@ -100,7 +101,7 @@ export function AddSourceDialog() {
     let failed = 0;
     for (const item of todo) {
       patch(item.id, { status: "uploading" });
-      const err = await postSource({ type: "file", file: item.file });
+      const err = await postSource(projectId, { type: "file", file: item.file });
       if (err) {
         failed++;
         patch(item.id, { status: "error", error: err });
@@ -123,7 +124,7 @@ export function AddSourceDialog() {
     let ok = 0;
     const problems: string[] = [];
     for (const url of list) {
-      const err = await postSource({ type: "url", url });
+      const err = await postSource(projectId, { type: "url", url });
       if (err) problems.push(err);
       else ok++;
     }
@@ -140,7 +141,7 @@ export function AddSourceDialog() {
   async function addText() {
     setBusy(true);
     setError(null);
-    const err = await postSource({ type: "text", name: textName, content: textContent });
+    const err = await postSource(projectId, { type: "text", name: textName, content: textContent });
     setBusy(false);
     if (err) return setError(err);
     router.refresh();

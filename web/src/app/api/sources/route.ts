@@ -5,7 +5,7 @@ import { checkSourceQuota } from "@/lib/billing";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { enqueueIngest } from "@/lib/jobs";
-import { getContext } from "@/lib/session";
+import { authorize } from "@/lib/projects";
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024;
 const MAX_TEXT_CHARS = 500_000;
@@ -16,22 +16,22 @@ function fail(error: string, status = 400, code?: string) {
 }
 
 /**
- * POST /api/sources  (multipart/form-data) — adds ONE source and queues it for indexing.
+ * POST /api/sources  (multipart/form-data, with projectId) — adds ONE source to a project and queues it for indexing.
  *   type=file + file   a PDF, or a .txt / .md file
  *   type=url  + url    a web page (Google Docs links are converted by the worker)
  *   type=text + name + content
  * The dashboard calls this once per file / URL so each gets its own status.
  */
 export async function POST(req: Request) {
-  const ctx = await getContext();
-  if (!ctx) return fail("unauthorized", 401);
+  const form = await req.formData();
+  const auth = await authorize(form.get("projectId"), "sources.manage");
+  if (!auth.ok) return fail(auth.error, auth.status);
 
-  const quotaError = await checkSourceQuota(ctx.workspace);
+  const quotaError = await checkSourceQuota(auth.ctx.project.id, auth.ctx.user.id);
   if (quotaError) return fail(quotaError, 402, "quota");
 
-  const form = await req.formData();
   const type = String(form.get("type") ?? "");
-  const workspaceId = ctx.workspace.id;
+  const workspaceId = auth.ctx.project.id;
 
   if (type === "file" || type === "pdf") {
     const file = form.get("file");

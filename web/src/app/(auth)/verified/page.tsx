@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { isSafeNext } from "@/lib/navigation";
 import { buttonClass } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Confirm your email" };
@@ -24,7 +25,7 @@ export default function VerifiedPage({ searchParams }: { searchParams: SearchPar
 async function Outcome({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
-  const next = typeof sp.next === "string" && sp.next.startsWith("/app") ? sp.next : "/app";
+  const next = typeof sp.next === "string" && isSafeNext(sp.next) ? sp.next : "/app";
   if (!error) redirect(next);
 
   const expired = /expired/i.test(error);

@@ -79,22 +79,44 @@ export const verification = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Workspaces (multi-tenancy)                                          */
+/* Projects (multi-tenancy)                                            */
+/*                                                                     */
+/* A project is called a "workspace" in the database: every table      */
+/* keeps its workspace_id column. In the interface it is a project.    */
+/* An account can own and join any number of them.                    */
 /* ------------------------------------------------------------------ */
 
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
+  /** The project's picture (/api/avatars/…), or null for its initial on the accent colour. */
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Billing (per account)                                               */
+/*                                                                     */
+/* A plan belongs to a person, not to a project. Everything a project  */
+/* uses (messages, sources, team members) counts against the plan of   */
+/* the project's owner. No row = the Free plan.                        */
+/* ------------------------------------------------------------------ */
+
+export const billingAccounts = pgTable("billing_accounts", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
   plan: text("plan").notNull().default("free"), // free | pro
   /** Stripe Billing state, synced by the webhook. */
   stripeCustomerId: text("stripe_customer_id").unique(),
   stripeSubscriptionId: text("stripe_subscription_id"),
-  subscriptionStatus: text("subscription_status"), // active | trialing | past_due | canceled | ...
+  subscriptionStatus: text("subscription_status"), // active | trialing | past_due | canceled | demo | ...
   currentPeriodEnd: timestamp("current_period_end"),
   /** True when the subscription is set to end at currentPeriodEnd (downgrade scheduled). */
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const memberships = pgTable(
@@ -107,14 +129,39 @@ export const memberships = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    role: text("role").notNull().default("owner"), // owner | agent
+    role: text("role").notNull().default("owner"), // owner | admin | agent (see lib/permissions.ts)
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("memberships_ws_user_idx").on(t.workspaceId, t.userId)],
+  (t) => [uniqueIndex("memberships_ws_user_idx").on(t.workspaceId, t.userId), index("memberships_user_idx").on(t.userId)],
+);
+
+/**
+ * Invite links. Anyone holding the link can join the project with the given
+ * role until it expires, runs out of uses or is revoked. The token is kept in
+ * plain text so the people who manage the project can copy the link again.
+ */
+export const invites = pgTable(
+  "invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    role: text("role").notNull().default("agent"), // admin | agent
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    /** null = any number of people can use the link. */
+    maxUses: integer("max_uses"),
+    uses: integer("uses").notNull().default(0),
+    expiresAt: timestamp("expires_at").notNull(),
+    revokedAt: timestamp("revoked_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("invites_workspace_idx").on(t.workspaceId)],
 );
 
 /* ------------------------------------------------------------------ */
-/* Bot configuration (one bot per workspace in v1)                     */
+/* Bot configuration (one assistant per project)                       */
 /* ------------------------------------------------------------------ */
 
 export const bots = pgTable("bots", {
@@ -250,6 +297,8 @@ export const conversations = pgTable(
     visitorId: text("visitor_id"),
     status: text("status").notNull().default("open"), // open | handoff | closed
     title: text("title"),
+    /** When the conversation first went to a person (the assistant asked for one, or someone took over). */
+    handoffAt: timestamp("handoff_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     lastMessageAt: timestamp("last_message_at").notNull().defaultNow(),
   },
@@ -305,8 +354,14 @@ export const apiKeys = pgTable(
 
 export const workspacesRelations = relations(workspaces, ({ many, one }) => ({
   memberships: many(memberships),
+  invites: many(invites),
   sources: many(sources),
   bot: one(bots, { fields: [workspaces.id], references: [bots.workspaceId] }),
+}));
+
+export const invitesRelations = relations(invites, ({ one }) => ({
+  workspace: one(workspaces, { fields: [invites.workspaceId], references: [workspaces.id] }),
+  creator: one(user, { fields: [invites.createdBy], references: [user.id] }),
 }));
 
 export const membershipsRelations = relations(memberships, ({ one }) => ({
@@ -341,6 +396,9 @@ export const messagesRelations = relations(messages, ({ one }) => ({
 }));
 
 export type Workspace = typeof workspaces.$inferSelect;
+export type BillingAccount = typeof billingAccounts.$inferSelect;
+export type Membership = typeof memberships.$inferSelect;
+export type Invite = typeof invites.$inferSelect;
 export type Bot = typeof bots.$inferSelect;
 export type Source = typeof sources.$inferSelect;
 export type Chunk = typeof chunks.$inferSelect;

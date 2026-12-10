@@ -14,10 +14,11 @@ npm run db:generate     # new migration after editing src/lib/db/schema.ts
 
 Layout:
 
-- `src/app` — routes. `app/*` is the dashboard, `api/v1/*` the public API, `api/internal/*` the worker API, `api/billing/*` Stripe.
+- `src/app` — routes. `app/[project]/*` is a project's dashboard, `app/(account)/*` the pages that belong to a person (projects, new project, plans), `(auth)/invite/[token]` the public invite page, `api/v1/*` the public API, `api/internal/*` the worker API, `api/billing/*` Stripe.
 - `src/app/globals.css` — design tokens for light and dark mode. Components use the semantic classes (`bg-surface`, `text-fg-2`, `border-line`…), never raw colours.
 - `src/app/fonts` + `src/app/fonts.ts` — bundled typefaces (SUSE for the interface, Literata for quoted passages), loaded with `next/font/local`.
 - `src/components/ui` — shared primitives (Button, Input, Card, Modal, Toast, CodeBlock, ThemeToggle, Knot, ThreadLink, LocalTime).
 - `src/lib/ai` — embeddings, retrieval, model providers (incl. mock), the SSE chat pipeline.
+- `src/lib/projects.ts`, `src/lib/permissions.ts`, `src/lib/members.ts` — projects and who may do what in them, members and invite links.
 - `src/lib/billing.ts`, `src/lib/mail.ts`, `src/lib/jobs.ts`, `src/lib/env.ts` — billing, email, ingest jobs, configuration.
 - `src/widget` — the embeddable widget (built by `scripts/build-widget.mjs`).

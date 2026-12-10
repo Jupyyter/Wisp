@@ -34,7 +34,12 @@ const icons: Record<string, React.ComponentType<{ className?: string; strokeWidt
 /** What a source is, in words, for the line under its name. */
 const kinds: Record<string, string> = { pdf: "PDF document", url: "Web page", text: "Text" };
 
-export function SourcesTable({ sources }: { sources: SourceRow[] }) {
+/**
+ * The knowledge base as a table. People who may change it (owners, admins)
+ * get checkboxes, bulk actions and per-row buttons; agents see the same list
+ * read-only.
+ */
+export function SourcesTable({ sources, projectId, base, canManage }: { sources: SourceRow[]; projectId: string; base: string; canManage: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -57,7 +62,11 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
       <EmptyState
         icon={<FileText className="size-5" />}
         title="No sources yet"
-        description="Add PDFs, web pages or some text and the assistant will start answering from them."
+        description={
+          canManage
+            ? "Add PDFs, web pages or some text and the assistant will start answering from them."
+            : "Nobody has added any sources yet. Owners and admins of the project can add them."
+        }
       />
     );
   }
@@ -73,7 +82,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
 
   function reindex(list: string[]) {
     start(async () => {
-      const res = await reindexSources(list);
+      const res = await reindexSources(projectId, list);
       if (res.ok) toast.success(`Re-indexing ${res.data?.queued ?? list.length} source${list.length > 1 ? "s" : ""}`);
       else toast.error("Could not re-index", res.error);
       router.refresh();
@@ -84,7 +93,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
     if (!confirm) return;
     const list = confirm.ids;
     start(async () => {
-      const res = await deleteSources(list);
+      const res = await deleteSources(projectId, list);
       setConfirm(null);
       if (res.ok) {
         toast.success(`Deleted ${res.data?.deleted ?? list.length} source${list.length > 1 ? "s" : ""}`);
@@ -100,7 +109,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
 
   return (
     <>
-      {staleCount > 0 && (
+      {staleCount > 0 && canManage && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warn-soft px-5 py-3.5 text-sm text-warn-text">
           <span>
             {staleCount} source{staleCount > 1 ? "s were" : " was"} indexed with a different embedding model and {staleCount > 1 ? "are" : "is"} ignored by search until
@@ -115,6 +124,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         {/* Bulk action bar: replaces the count while something is selected */}
         <div className={cn("flex h-14 items-center gap-3 border-b border-line pl-5 pr-3 transition-colors", selected.size > 0 && "bg-brand-soft")}>
+          {canManage && (
           <input
             type="checkbox"
             aria-label={allSelected ? "Deselect all" : "Select all"}
@@ -125,6 +135,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
             }}
             onChange={() => setPicked(allSelected ? new Set() : new Set(sources.map((s) => s.id)))}
           />
+          )}
           {selected.size > 0 ? (
             <>
               <span className="pl-2 text-sm font-[550] text-brand-text">{selected.size} selected</span>
@@ -146,8 +157,9 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
               </div>
             </>
           ) : (
-            <span className="pl-2 text-sm text-fg-3">
+            <span className={cn("text-sm text-fg-3", canManage && "pl-2")}>
               {sources.length} source{sources.length > 1 ? "s" : ""}
+              {!canManage && <span className="text-fg-4"> · read-only for agents</span>}
             </span>
           )}
         </div>
@@ -156,13 +168,13 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
           <table className="w-full min-w-[680px] text-sm">
             <thead className="sr-only">
               <tr>
-                <th>Select</th>
+                {canManage && <th>Select</th>}
                 <th>Source</th>
                 <th>Status</th>
                 <th>Chunks</th>
                 <th>Characters</th>
                 <th>Added</th>
-                <th>Actions</th>
+                {canManage && <th>Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -171,23 +183,25 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
                 const isSelected = selected.has(s.id);
                 return (
                   <tr key={s.id} className={cn("transition-colors", isSelected ? "bg-brand-soft/50" : "hover:bg-surface-2/60")}>
-                    <td className="w-10 py-3.5 pl-5">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${s.name}`}
-                        className="size-4 cursor-pointer accent-brand"
-                        checked={isSelected}
-                        onChange={() => toggle(s.id)}
-                      />
-                    </td>
-                    <td className="max-w-0 py-3.5 pl-2 pr-3" style={{ width: "44%" }}>
+                    {canManage && (
+                      <td className="w-10 py-3.5 pl-5">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${s.name}`}
+                          className="size-4 cursor-pointer accent-brand"
+                          checked={isSelected}
+                          onChange={() => toggle(s.id)}
+                        />
+                      </td>
+                    )}
+                    <td className={cn("max-w-0 py-3.5 pr-3", canManage ? "pl-2" : "pl-5")} style={{ width: "44%" }}>
                       <div className="flex items-center gap-3.5">
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line-strong text-fg-3">
                           <Icon className="size-4" strokeWidth={1.75} />
                         </span>
                         <div className="min-w-0">
                           <Link
-                            href={`/app/sources/${s.id}`}
+                            href={`${base}/knowledge/${s.id}`}
                             className="block truncate rounded font-[550] text-fg underline-offset-4 hover:text-brand-text hover:underline"
                             title={`Open ${s.name}: what was indexed`}
                           >
@@ -210,6 +224,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
                     <td className="whitespace-nowrap px-3 py-3.5 text-fg-3">
                       <LocalTime value={s.createdAt} mode="ago" />
                     </td>
+                    {canManage && (
                     <td className="py-3.5 pl-1 pr-3">
                       <div className="flex justify-end gap-0.5">
                         <Button size="icon" variant="ghost" title="Re-index" aria-label={`Re-index ${s.name}`} disabled={pending} onClick={() => reindex([s.id])}>
@@ -227,6 +242,7 @@ export function SourcesTable({ sources }: { sources: SourceRow[] }) {
                         </Button>
                       </div>
                     </td>
+                    )}
                   </tr>
                 );
               })}

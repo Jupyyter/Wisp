@@ -13,7 +13,7 @@ import { toast } from "@/components/ui/toast";
 
 type Key = { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null };
 
-export function ApiKeys({ keys }: { keys: Key[] }) {
+export function ApiKeys({ projectId, keys }: { projectId: string; keys: Key[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [name, setName] = useState("");
@@ -39,7 +39,7 @@ export function ApiKeys({ keys }: { keys: Key[] }) {
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
-            const res = await createApiKey(name || "Default");
+            const res = await createApiKey(projectId, name || "Default");
             if (res.ok && res.data) {
               setFresh(res.data.key);
               toast.success("API key created");
@@ -98,9 +98,10 @@ export function ApiKeys({ keys }: { keys: Key[] }) {
           if (!revoking) return;
           const id = revoking.id;
           start(async () => {
-            await revokeApiKey(id);
+            const res = await revokeApiKey(projectId, id);
             setRevoking(null);
-            toast.success("API key revoked");
+            if (res.ok) toast.success("API key revoked");
+            else toast.error("Could not revoke the key", res.error);
             router.refresh();
           });
         }}

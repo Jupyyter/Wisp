@@ -1,0 +1,85 @@
+{
+  "$comment": "Questions about the sample documents in evals/fixtures. Each case lists which source should be retrieved and keywords a correct answer must contain.",
+  "cases": [
+    {
+      "id": "refund-annual",
+      "question": "Can I get a refund on an annual plan after 20 days?",
+      "expectSource": "acme-policies",
+      "expectKeywords": [
+        "30 days"
+      ],
+      "expectHandoff": false
+    },
+    {
+      "id": "refund-monthly",
+      "question": "How long do I have to request a refund for a monthly plan?",
+      "expectSource": "acme-policies",
+      "expectKeywords": [
+        "14 days"
+      ],
+      "expectHandoff": false
+    },
+    {
+      "id": "password-reset",
+      "question": "How do I reset my password?",
+      "expectSource": "acme-policies",
+      "expectKeywords": [
+        "Reset password",
+        "60 minutes"
+      ],
+      "expectHandoff": false
+    },
+    {
+      "id": "retention",
+      "question": "How long are deleted projects kept?",
+      "expectSource": "acme-policies",
+      "expectKeywords": [
+        "30 days"
+      ],
+      "expectHandoff": false
+    },
+    {
+      "id": "support-hours",
+      "question": "When is chat support available?",
+      "expectSource": "acme-policies",
+      "expectKeywords": [
+        "Monday",
+        "09:00"
+      ],
+      "expectHandoff": false
+    },
+    {
+      "id": "shipping-eu",
+      "question": "How long does standard delivery take in the EU?",
+      "expectSource": "shipping",
+      "expectKeywords": [
+        "3-5"
+      ],
+      "expectHandoff": false
+    },
+    {
+      "id": "shipping-express",
+      "question": "How much does express delivery cost?",
+      "expectSource": "shipping",
+      "expectKeywords": [
+        "9.90"
+      ],
+      "expectHandoff": false
+    },
+    {
+      "id": "handoff",
+      "question": "I want to talk to a real person about my invoice.",
+      "expectSource": null,
+      "expectKeywords": [],
+      "expectHandoff": true
+    },
+    {
+      "id": "out-of-scope",
+      "question": "What is the capital of Australia?",
+      "expectSource": null,
+      "expectKeywords": [],
+      "expectHandoff": false,
+      "expectNoAnswer": true
+    }
+  ]
+}

@@ -172,7 +172,7 @@ export function billingModeFromEnv(): "stripe" | "demo" | "off" {
   return env.billingDemo ? "demo" : "off";
 }
 
-/** Human-readable problems with the current configuration (shown in Settings and at startup). */
+/** Human-readable problems with the current configuration (printed at startup). */
 export function configWarnings(): string[] {
   const warnings: string[] = [];
   const requested = raw("AI_PROVIDER").toLowerCase();

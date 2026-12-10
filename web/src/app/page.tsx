@@ -23,7 +23,7 @@ const more = [
   },
   {
     title: "Tenant isolation by design",
-    text: "Workspaces, roles and scoped queries keep every customer's documents strictly separate.",
+    text: "Projects, roles and scoped queries keep every customer's documents strictly separate.",
   },
   {
     title: "Measured, not guessed",
@@ -188,7 +188,7 @@ export default function LandingPage() {
         <section id="pricing" className="scroll-mt-16 rounded-b-4xl bg-bg">
           <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
             <h2 className="title text-[clamp(1.875rem,3.4vw,2.75rem)] text-fg">Simple pricing</h2>
-            <p className="mt-3 text-lg text-fg-2">Start free. Switch plans any time from the Billing page.</p>
+            <p className="mt-3 text-lg text-fg-2">One plan per account, shared by all your projects. Start free, switch any time.</p>
             <div className="mt-10 grid max-w-4xl gap-5 md:grid-cols-2">
               <PlanCard plan="free" href="/signup" cta="Start free" />
               <PlanCard plan="pro" href="/signup?plan=pro" cta="Choose Pro" highlighted />

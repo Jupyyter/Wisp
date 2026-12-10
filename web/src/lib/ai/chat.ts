@@ -9,11 +9,11 @@ import { streamAnswer, type ChatEvent, type HistoryMessage } from "./llm";
 export type ChatRequest = {
   bot: Bot;
   workspaceId: string;
-  /** Plan of the workspace, used for the monthly message quota. */
-  plan: string;
   channel: "widget" | "playground" | "api";
   conversationId?: string | null;
   visitorId?: string | null;
+  /** The signed-in team member, for playground chats (limit messages are worded for them). */
+  userId?: string | null;
   message: string;
 };
 
@@ -42,9 +42,10 @@ export async function handleChat(req: ChatRequest): Promise<Response> {
   const message = req.message.trim().slice(0, 4000);
   if (!message) return Response.json({ error: "Empty message" }, { status: 400 });
 
-  const quotaError = await checkMessageQuota({ id: req.workspaceId, plan: req.plan });
+  // Messages count against the plan of the project's owner.
+  const quotaError = await checkMessageQuota(req.workspaceId, req.userId);
   if (quotaError) {
-    // Plan details are for the workspace owner; visitors get a neutral message.
+    // Plan details are for the project's team; visitors get a neutral message.
     const error = req.channel === "playground" ? quotaError : "This assistant has reached its monthly message limit. Please try again later.";
     return Response.json({ error, code: "quota" }, { status: 429 });
   }
@@ -71,6 +72,7 @@ export async function handleChat(req: ChatRequest): Promise<Response> {
       .returning();
   }
   const conversationId = conversation.id;
+  const firstHandoff = conversation.handoffAt;
 
   // 2. user message
   const [userMessage] = await db
@@ -138,7 +140,7 @@ export async function handleChat(req: ChatRequest): Promise<Response> {
           } else if (ev.type === "done") {
             usage = ev.usage;
           } else if (ev.type === "error") {
-            // Configuration details are for the workspace owner, not for visitors of the widget.
+            // Configuration details are for the project's team, not for visitors of the widget.
             console.error(`[wisp] chat failed (${req.channel}): ${ev.message}`);
             send({
               event: "error",
@@ -163,9 +165,10 @@ export async function handleChat(req: ChatRequest): Promise<Response> {
           assistantId = saved.id;
         }
         if (handoff && bot.handoffEnabled) {
+          const now = new Date();
           await db
             .update(schema.conversations)
-            .set({ status: "handoff", lastMessageAt: new Date() })
+            .set({ status: "handoff", lastMessageAt: now, handoffAt: firstHandoff ?? now })
             .where(eq(schema.conversations.id, conversationId));
           // Tell the team by email (best effort; never blocks or fails the chat).
           void notifyHandoff({ workspaceId, conversationId, question: message, reason: handoff.reason }).catch((err) =>

@@ -22,7 +22,20 @@ type Msg = {
 
 const SUGGESTIONS = ["What is your refund policy?", "How do I reset my password?", "Can I talk to a human?"];
 
-export function Playground({ botName, greeting, hasSources }: { botName: string; greeting: string; hasSources: boolean }) {
+export function Playground({
+  projectId,
+  base,
+  botName,
+  greeting,
+  hasSources,
+}: {
+  projectId: string;
+  /** The project's address, e.g. /app/acme (for links into the knowledge base and inbox). */
+  base: string;
+  botName: string;
+  greeting: string;
+  hasSources: boolean;
+}) {
   const [messages, setMessages] = useState<Msg[]>([{ id: "greet", role: "assistant", content: greeting }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,7 +74,7 @@ export function Playground({ botName, greeting, hasSources }: { botName: string;
 
     await streamChat(
       "/api/chat",
-      { message: q, conversationId },
+      { projectId, message: q, conversationId },
       {
         onMeta: (meta) => setConversationId(meta.conversationId),
         onCitations: (c) => {
@@ -128,7 +141,7 @@ export function Playground({ botName, greeting, hasSources }: { botName: string;
           {!hasSources && (
             <div className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn-text">
               You have no indexed sources yet, so answers will be empty. Add one under{" "}
-              <Link href="/app/sources" className="font-[550] underline underline-offset-4">
+              <Link href={`${base}/knowledge`} className="font-[550] underline underline-offset-4">
                 Knowledge base
               </Link>
               .
@@ -138,6 +151,7 @@ export function Playground({ botName, greeting, hasSources }: { botName: string;
             <MessageRow
               key={m.id}
               msg={m}
+              base={base}
               active={m.id === active.id}
               conversationId={conversationId}
               onCite={() => m.citations && setActive({ id: m.id, citations: m.citations })}
@@ -249,7 +263,19 @@ function Score({ score }: { score: number }) {
   );
 }
 
-function MessageRow({ msg, active, conversationId, onCite }: { msg: Msg; active: boolean; conversationId: string | null; onCite: () => void }) {
+function MessageRow({
+  msg,
+  base,
+  active,
+  conversationId,
+  onCite,
+}: {
+  msg: Msg;
+  base: string;
+  active: boolean;
+  conversationId: string | null;
+  onCite: () => void;
+}) {
   if (msg.role === "system") {
     // The content of a handoff notice is the reason the assistant gave, if any.
     const reason = msg.content && !/[.!?]$/.test(msg.content) ? `${msg.content}.` : msg.content;
@@ -259,7 +285,7 @@ function MessageRow({ msg, active, conversationId, onCite }: { msg: Msg; active:
         <p>
           <span className="font-[550]">Handed off to a human.</span> {reason}{" "}
           {conversationId ? (
-            <Link href={`/app/conversations/${conversationId}`} className="whitespace-nowrap underline underline-offset-4">
+            <Link href={`${base}/inbox/${conversationId}`} className="whitespace-nowrap underline underline-offset-4">
               Open it in the inbox
             </Link>
           ) : (

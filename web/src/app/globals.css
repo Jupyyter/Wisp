@@ -384,8 +384,9 @@ body {
   scrollbar-color: var(--line-strong) transparent;
 }
 
-/* Keyboard focus is always visible; components may replace this with a ring. */
-:where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+/* Keyboard focus is always visible; components may replace this with a ring.
+   Containers that only receive focus from code (tabindex="-1", e.g. an open dialog) get none. */
+:where(a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

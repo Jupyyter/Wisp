@@ -56,7 +56,7 @@ export default function DemoPage({ searchParams }: { searchParams: SearchParams 
           <h1 className="text-4xl font-semibold tracking-tight">Help center</h1>
           <p className="mt-3 max-w-xl leading-relaxed text-fg-2">
             This page stands in for a customer&apos;s website. The chat bubble in the corner is the real Wisp widget, loaded with one script tag and answering from your
-            workspace&apos;s knowledge base.
+            project&apos;s knowledge base.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {topics.map((t) => (
@@ -82,8 +82,8 @@ async function WidgetLoader({ searchParams }: { searchParams: SearchParams }) {
   if (!/^wsp_pk_[a-z0-9]+$/.test(key)) {
     return (
       <Notice tone="warn" className="fixed bottom-5 right-5 max-w-xs text-[13px] shadow-pop">
-        Add <code className="code-inline">?key=wsp_pk_…</code> to the URL to load the widget here. You&apos;ll find the ready-made link under Settings, in the Website
-        widget section.
+        Add <code className="code-inline">?key=wsp_pk_…</code> to the URL to load the widget here. You&apos;ll find the ready-made link in your project under
+        Settings → Widget.
       </Notice>
     );
   }

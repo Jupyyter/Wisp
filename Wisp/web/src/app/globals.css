@@ -1,0 +1,657 @@
+@import "tailwindcss";
+
+/* `dark:` utilities follow the data-theme attribute set by the theme script. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ───────────────────────────── Design tokens ─────────────────────────────
+   Every colour in the app comes from these variables. Components use the
+   semantic Tailwind classes generated below (bg-surface, text-fg-2,
+   border-line, bg-brand, bg-frame, text-human-text …), never raw palette
+   colours, so light and dark mode stay consistent everywhere.
+
+   The palette has three roles:
+     frame  the canvas the product sits on (app rail, hero, header, footer):
+            a lavender tint in the light theme, night in the dark one
+     iris   the assistant, and everything Wisp does by itself
+     ember  a person: handoffs, agent replies, anything waiting for a human
+   Passages quoted from sources are set in the serif and marked in lilac.   */
+
+:root {
+  color-scheme: light;
+
+  --frame: #ebe7fb;
+  --frame-2: #ded8f7;
+  --frame-3: #cfc6f2;
+  --frame-line: rgb(29 21 71 / 0.1);
+  --frame-fg: #1d1547;
+  --frame-fg-2: #453c70;
+  --frame-fg-3: #655d8f;
+  /* Status colours that read on the frame. */
+  --frame-ok: #0a7a52;
+  --frame-danger: #b8202f;
+  --frame-human: #b03f0c;
+  /* The iris used for marks, knots and the active item on the frame. */
+  --frame-accent: #5b3df0;
+
+  --bg: #f8f7fe;
+  --surface: #ffffff;
+  --surface-2: #f2effc;
+  --surface-3: #e6e1f8;
+  --line: #e6e1f5;
+  --line-strong: #cdc6ea;
+
+  --fg: #1d1547;
+  --fg-2: #453c70;
+  --fg-3: #6b6394;
+  --fg-4: #8a83b2;
+
+  --brand: #5b3df0;
+  --brand-hover: #4a2bd9;
+  --brand-fg: #ffffff;
+  --brand-soft: #ece8ff;
+  --brand-line: #cdc3ff;
+  --brand-text: #4a2bd9;
+  --ring: rgb(91 61 240 / 0.3);
+  --brand-ring: var(--ring);
+  --focus-stage: #5b3df0;
+  --focus: var(--focus-stage);
+  --mark: #dcd3ff;
+
+  --human: #f2683c;
+  --human-hover: #e85a2d;
+  --human-fg: #150f3d;
+  --human-soft: #ffe9e0;
+  --human-line: #ffc7b3;
+  --human-text: #a3360e;
+
+  --ok: #0e9f6e;
+  --ok-soft: #e0f6ec;
+  --ok-line: #a9e2ca;
+  --ok-text: #0a6c4b;
+
+  --warn: #c98a04;
+  --warn-soft: #fff4d6;
+  --warn-line: #f1d98f;
+  --warn-text: #7a5505;
+
+  --danger: #d92d3f;
+  --danger-hover: #bb2030;
+  --danger-soft: #fdeaec;
+  --danger-line: #f5bdc3;
+  --danger-text: #a51c2b;
+
+  --info: #5b3df0;
+  --info-soft: #ece8ff;
+  --info-line: #cdc3ff;
+  --info-text: #4a2bd9;
+
+  --code-bg: #f3f0fd;
+  --code-head: #ebe7fb;
+  --code-fg: #1d1547;
+  --code-muted: #5f5789;
+  --code-line: rgb(29 21 71 / 0.1);
+  --tok-tag: #4a2bd9;
+  --tok-attr: #0a6f8c;
+  --tok-str: #0a7a52;
+  --tok-num: #b03f0c;
+  --tok-com: #7a72a6;
+  --tok-key: #b01f6c;
+
+  --overlay: rgb(21 15 61 / 0.55);
+  --elev-soft: 0 1px 2px rgb(21 15 61 / 0.06);
+  --elev-pop: 0 28px 70px -24px rgb(21 15 61 / 0.5), 0 0 0 1px rgb(21 15 61 / 0.08);
+  --elev-glow: 0 40px 90px -36px rgb(21 15 61 / 0.6);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --frame: #0c0823;
+  --frame-2: #181139;
+  --frame-3: #231b50;
+  --frame-line: rgb(214 204 255 / 0.12);
+  --frame-fg: #f1eeff;
+  --frame-fg-2: #b9b0e3;
+  --frame-fg-3: #8a81ba;
+  --frame-ok: #5fe0a8;
+  --frame-danger: #ff8f9a;
+  --frame-human: #ff9a78;
+  --frame-accent: #b9adff;
+
+  --bg: #16113a;
+  --surface: #1d1746;
+  --surface-2: #261f55;
+  --surface-3: #322a69;
+  --line: #2d2661;
+  --line-strong: #453c85;
+
+  --fg: #f1eeff;
+  --fg-2: #cdc6ee;
+  --fg-3: #a199cc;
+  --fg-4: #8078ae;
+
+  --brand: #6f5af7;
+  --brand-hover: #8170ff;
+  --brand-fg: #ffffff;
+  --brand-soft: rgb(126 106 255 / 0.2);
+  --brand-line: rgb(140 122 255 / 0.5);
+  --brand-text: #bfb4ff;
+  --ring: rgb(150 134 255 / 0.45);
+  --focus-stage: #a99bff;
+  --mark: #43349a;
+
+  --human: #ff8a63;
+  --human-hover: #ff9c7a;
+  --human-fg: #150f3d;
+  --human-soft: rgb(255 138 99 / 0.16);
+  --human-line: rgb(255 138 99 / 0.42);
+  --human-text: #ffb9a0;
+
+  --ok: #3ddc97;
+  --ok-soft: rgb(61 220 151 / 0.14);
+  --ok-line: rgb(61 220 151 / 0.36);
+  --ok-text: #86ecbf;
+
+  --warn: #f3c24d;
+  --warn-soft: rgb(243 194 77 / 0.14);
+  --warn-line: rgb(243 194 77 / 0.38);
+  --warn-text: #f7d684;
+
+  --danger: #dc3447;
+  --danger-hover: #e84b5d;
+  --danger-soft: rgb(255 93 108 / 0.15);
+  --danger-line: rgb(255 93 108 / 0.4);
+  --danger-text: #ffa9b1;
+
+  --info: #8170ff;
+  --info-soft: rgb(126 106 255 / 0.2);
+  --info-line: rgb(140 122 255 / 0.5);
+  --info-text: #bfb4ff;
+
+  --code-bg: #0c0823;
+  --code-head: #130d30;
+  --code-fg: #e9e5ff;
+  --code-muted: #a99fde;
+  --code-line: rgb(214 204 255 / 0.12);
+  --tok-tag: #b9adff;
+  --tok-attr: #7fd6ec;
+  --tok-str: #8fe3b6;
+  --tok-num: #ffb38f;
+  --tok-com: #8279b8;
+  --tok-key: #ff9fcf;
+
+  --overlay: rgb(4 2 14 / 0.7);
+  --elev-soft: 0 1px 2px rgb(0 0 0 / 0.3);
+  --elev-pop: 0 28px 70px -20px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(214 204 255 / 0.1);
+  --elev-glow: 0 40px 90px -36px rgb(0 0 0 / 0.85);
+}
+
+/* Anything sitting on the frame. In the dark theme, focus rings have to read on night.
+   A menu or dialog that opens from the frame but has a page surface goes back with .on-stage. */
+.on-frame {
+  scrollbar-color: var(--frame-3) transparent;
+}
+[data-theme="dark"] .on-frame {
+  --brand-ring: rgb(190 178 255 / 0.55);
+  --focus: #b9adff;
+}
+.on-stage {
+  --brand-ring: var(--ring);
+  --focus: var(--focus-stage);
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@theme inline {
+  --font-sans: var(--font-suse), var(--font-suse-ext), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-literata), var(--font-literata-ext), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-frame: var(--frame);
+  --color-frame-2: var(--frame-2);
+  --color-frame-3: var(--frame-3);
+  --color-frame-line: var(--frame-line);
+  --color-frame-fg: var(--frame-fg);
+  --color-frame-fg-2: var(--frame-fg-2);
+  --color-frame-fg-3: var(--frame-fg-3);
+  --color-frame-ok: var(--frame-ok);
+  --color-frame-danger: var(--frame-danger);
+  --color-frame-human: var(--frame-human);
+  --color-frame-accent: var(--frame-accent);
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-4: var(--fg-4);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  --color-brand-text: var(--brand-text);
+  --color-brand-ring: var(--brand-ring);
+  --color-mark: var(--mark);
+
+  --color-human: var(--human);
+  --color-human-hover: var(--human-hover);
+  --color-human-fg: var(--human-fg);
+  --color-human-soft: var(--human-soft);
+  --color-human-line: var(--human-line);
+  --color-human-text: var(--human-text);
+
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-line: var(--ok-line);
+  --color-ok-text: var(--ok-text);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-warn-text: var(--warn-text);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-danger-text: var(--danger-text);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-info-text: var(--info-text);
+
+  --color-code: var(--code-bg);
+  --color-code-head: var(--code-head);
+  --color-code-fg: var(--code-fg);
+  --color-code-muted: var(--code-muted);
+  --color-code-line: var(--code-line);
+  --color-overlay: var(--overlay);
+
+  /* Fixed iris stops, the same in both themes (widget defaults, illustrations). */
+  --color-brand-300: #b9adff;
+  --color-brand-400: #9378ff;
+  --color-brand-500: #6d5dfc;
+  --color-brand-600: #5b3df0;
+  --color-brand-700: #4c2bd6;
+
+  --shadow-soft: var(--elev-soft);
+  --shadow-pop: var(--elev-pop);
+  --shadow-glow: var(--elev-glow);
+
+  /* Radii grow with the size of the thing: fields, panels, dialogs, the stage. */
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.625rem;
+  --radius-4xl: 2rem;
+
+  --animate-toast-in: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-modal-in: modal-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 0.15s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  /* What shows when a page is over-scrolled: the frame, never a white flash. */
+  background: var(--frame);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--mark);
+  color: var(--fg);
+}
+.on-frame ::selection {
+  background: var(--frame-3);
+  color: var(--frame-fg);
+}
+.on-stage ::selection {
+  background: var(--mark);
+  color: var(--fg);
+}
+
+/* The demo page stands in for a customer's own website, so it is deliberately
+   not Wisp-coloured: plain greys and the system font. The widget in its corner
+   is then the only Wisp thing on the page. */
+.demo-site {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #e4e4e7;
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --fg: #18181b;
+  --fg-2: #3f3f46;
+  --fg-3: #71717a;
+  --fg-4: #a1a1aa;
+  --brand-soft: #f4f4f5;
+  --brand-text: #18181b;
+  --ring: rgb(24 24 27 / 0.2);
+  --brand-ring: var(--ring);
+  --focus: #18181b;
+  --mark: #e4e4e7;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+[data-theme="dark"] .demo-site {
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface-2: #212125;
+  --surface-3: #2c2c31;
+  --line: #2a2a2f;
+  --line-strong: #3a3a41;
+  --fg: #f4f4f5;
+  --fg-2: #d4d4d8;
+  --fg-3: #a1a1aa;
+  --fg-4: #71717a;
+  --brand-soft: #212125;
+  --brand-text: #f4f4f5;
+  --ring: rgb(244 244 245 / 0.25);
+  --focus: #f4f4f5;
+  --mark: #2c2c31;
+}
+
+/* Thin, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Keyboard focus is always visible; components may replace this with a ring.
+   Containers that only receive focus from code (tabindex="-1", e.g. an open dialog) get none. */
+:where(a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@layer components {
+  /* ─────────────────────────────── Type ─────────────────────────────── */
+
+  /* Headlines are set light and large; nothing in the interface is heavier than 650. */
+  .display {
+    font-weight: 300;
+    letter-spacing: -0.032em;
+    line-height: 1;
+  }
+  .title {
+    font-weight: 350;
+    letter-spacing: -0.022em;
+    line-height: 1.12;
+  }
+
+  /* A passage quoted from a source document: the serif is the documents' voice. */
+  .passage {
+    font-family: var(--font-serif);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--fg);
+    overflow-wrap: anywhere;
+  }
+  .mark {
+    background: var(--mark);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0.1em 0.2em;
+    margin: 0 -0.2em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Inline code chip: one look everywhere */
+  .code-inline,
+  .prose-chat code {
+    border-radius: 0.375rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    padding: 0.05rem 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--fg);
+    white-space: nowrap;
+  }
+  .prose-chat code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Syntax colours for <CodeBlock> */
+  .tok-tag {
+    color: var(--tok-tag);
+    white-space: nowrap;
+  }
+  /* Attribute and flag names stay in one piece when a long line wraps. */
+  .tok-attr {
+    color: var(--tok-attr);
+    white-space: nowrap;
+  }
+  .tok-str {
+    color: var(--tok-str);
+  }
+  .tok-num {
+    color: var(--tok-num);
+  }
+  .tok-com {
+    color: var(--tok-com);
+    font-style: italic;
+  }
+  .tok-key {
+    color: var(--tok-key);
+  }
+
+  /* Markdown-ish rendering for assistant messages */
+  .prose-chat p {
+    margin: 0 0 0.6em;
+  }
+  .prose-chat p:last-child {
+    margin-bottom: 0;
+  }
+  .prose-chat ul {
+    margin: 0.25rem 0;
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose-chat strong {
+    font-weight: 650;
+  }
+
+  /* A citation marker in an answer: a small ring with the passage number.
+     The brackets stay in the text (so a copied answer still reads "[1]") but are not drawn. */
+  .cite {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5em;
+    height: 1.5em;
+    padding: 0 0.3em;
+    margin: 0 0.12em;
+    border-radius: 999px;
+    border: 1.5px solid currentColor;
+    color: var(--brand-text);
+    font-size: 0.7em;
+    font-weight: 650;
+    line-height: 1;
+    vertical-align: 0.16em;
+    font-variant-numeric: tabular-nums;
+  }
+  .cite i {
+    font-size: 0;
+  }
+
+  /* ───────────────────────────── The thread ─────────────────────────────
+     Wisp's one signature: a thin line with ring knots. It is only used where
+     it says something: a citation tied to its passage, the steps of a
+     sequence, and who is holding a conversation (iris = assistant, ember =
+     person, grey = nobody).                                                 */
+
+  .thread {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .thread > li {
+    position: relative;
+    padding-left: 2.5rem;
+    padding-bottom: 1.375rem;
+    --knot: 1.375rem;
+    --in: var(--line-strong);
+    --out: var(--line-strong);
+  }
+  .thread > li::before,
+  .thread > li::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--knot) / 2 - 0.75px);
+    width: 1.5px;
+  }
+  .thread > li::before {
+    top: 0;
+    height: calc(var(--knot) / 2 + 0.125rem);
+    background: var(--in);
+  }
+  .thread > li::after {
+    top: calc(var(--knot) / 2 + 0.125rem);
+    bottom: 0;
+    background: var(--out);
+  }
+  .thread > li:first-child::before,
+  .thread > li:last-child::after {
+    display: none;
+  }
+  .thread > li:last-child {
+    padding-bottom: 0;
+  }
+  /* A <Knot> placed on the thread. Its colours come from the component. */
+  .thread > li > .knot {
+    position: absolute;
+    left: 0;
+    top: 0.125rem;
+    z-index: 1;
+  }
+  .thread > li.held-bot {
+    --in: var(--brand);
+    --out: var(--brand);
+  }
+  .thread > li.held-human {
+    --in: var(--human);
+    --out: var(--human);
+  }
+
+  /* The drawn link between two things on screen (see components/ui/thread.tsx). */
+  @keyframes thread-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes thread-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  .thread-path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  .thread-animate .thread-path {
+    animation: thread-draw 0.95s cubic-bezier(0.65, 0, 0.2, 1) both;
+    animation-delay: var(--at, 0s);
+  }
+  .thread-animate .thread-end {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: thread-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+    animation-delay: calc(var(--at, 0s) + 0.85s);
+  }
+  .thread-animate .thread-start {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: thread-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+    animation-delay: var(--at, 0s);
+  }
+
+  /* The landing page's opening sequence: question, answer, thread, marked passage. */
+  @keyframes scene-rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes mark-sweep {
+    from {
+      background-size: 0% 100%;
+    }
+  }
+  .scene-step {
+    animation: scene-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--at, 0s);
+  }
+  .mark-sweep {
+    background: linear-gradient(var(--mark), var(--mark)) no-repeat left center / 100% 100%;
+    border-radius: 3px;
+    padding: 0.1em 0.2em;
+    margin: 0 -0.2em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: mark-sweep 0.7s cubic-bezier(0.5, 0, 0.2, 1) both;
+    animation-delay: var(--at, 0s);
+  }
+
+  @keyframes wisp-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .typing-dot {
+    animation: wisp-pulse 1.2s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .typing-dot:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

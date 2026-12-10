@@ -95,7 +95,7 @@ export default function DocsPage() {
             <p className="mt-4 text-lg leading-relaxed text-fg-2">Everything the widget does, you can do from your own backend. All endpoints are CORS-enabled.</p>
 
             <Section id="auth" title="Authentication">
-              <p>Two credentials exist per workspace:</p>
+              <p>Each project has two kinds of credentials:</p>
               <ul className="mt-4 space-y-3">
                 <li className="flex gap-3">
                   <span className="mt-[0.6rem] size-2 shrink-0 rounded-full border-[1.5px] border-brand" />
@@ -107,9 +107,9 @@ export default function DocsPage() {
                 <li className="flex gap-3">
                   <span className="mt-[0.6rem] size-2 shrink-0 rounded-full border-[1.5px] border-brand" />
                   <span>
-                    <strong className="font-[550] text-fg">API key</strong> (<Code>wsp_sk_…</Code>) — secret, created under{" "}
-                    <Link href="/app/settings" className={link}>
-                      Settings
+                    <strong className="font-[550] text-fg">API key</strong> (<Code>wsp_sk_…</Code>) — secret, created in the project under{" "}
+                    <Link href="/app?to=settings/api" className={link}>
+                      Settings → API
                     </Link>
                     . Sent as <Code>Authorization: Bearer</Code>. Keys are stored as SHA-256 hashes.
                   </span>
@@ -154,7 +154,7 @@ export default function DocsPage() {
             <Section id="errors" title="Errors & limits">
               <p>
                 Errors are JSON bodies with an <Code>error</Code> field: <Code>400</Code> invalid input, <Code>401</Code> bad key, <Code>404</Code> unknown conversation,{" "}
-                <Code>413</Code> payload too large, <Code>429</Code> monthly message quota reached. Errors that happen mid-stream arrive as an <Code>error</Code> event.
+                <Code>413</Code> payload too large, <Code>429</Code> the monthly message limit of the project owner&apos;s plan is reached. Errors that happen mid-stream arrive as an <Code>error</Code> event.
               </p>
             </Section>
           </article>

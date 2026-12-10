@@ -1,22 +1,22 @@
 import { handleChat } from "@/lib/ai/chat";
-import { getContext } from "@/lib/session";
+import { authorize } from "@/lib/projects";
 
-/** Dashboard playground chat (session-authenticated). */
+/** Dashboard playground chat (session-authenticated): POST { projectId, message, conversationId? } */
 export async function POST(req: Request) {
-  const ctx = await getContext();
-  if (!ctx) return Response.json({ error: "unauthorized" }, { status: 401 });
-
   const body = (await req.json().catch(() => null)) as {
+    projectId?: string;
     message?: string;
     conversationId?: string | null;
   } | null;
+  const auth = await authorize(body?.projectId);
+  if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
   if (!body?.message) return Response.json({ error: "message is required" }, { status: 400 });
 
   return handleChat({
-    bot: ctx.bot,
-    workspaceId: ctx.workspace.id,
-    plan: ctx.workspace.plan,
+    bot: auth.ctx.bot,
+    workspaceId: auth.ctx.project.id,
     channel: "playground",
+    userId: auth.ctx.user.id,
     conversationId: body.conversationId ?? null,
     message: body.message,
   });

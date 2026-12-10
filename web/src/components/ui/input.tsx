@@ -20,6 +20,12 @@ export function Hint({ className, ...props }: React.HTMLAttributes<HTMLParagraph
   return <p className={cn("mt-1.5 text-[13px] leading-snug text-fg-3", className)} {...props} />;
 }
 
+/**
+ * A labelled form field. The label wraps the control, so clicking the label
+ * focuses it and assistive technology announces the field by name. An
+ * optional `action` (e.g. "Forgot password?") sits on the label's line,
+ * outside the label itself.
+ */
 export function Field({
   label,
   hint,
@@ -32,12 +38,12 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <div className="flex items-baseline justify-between">
-        <Label>{label}</Label>
-        {action}
-      </div>
-      {children}
+    <div className="relative">
+      {action && <div className="absolute right-0 top-0 flex items-baseline">{action}</div>}
+      <label className="block">
+        <span className="mb-1.5 block text-[13px] font-[550] text-fg">{label}</span>
+        {children}
+      </label>
       {hint && <Hint>{hint}</Hint>}
     </div>
   );

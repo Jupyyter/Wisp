@@ -1,25 +1,22 @@
 import { changePlan, describeStripeError } from "@/lib/billing";
-import { getContext } from "@/lib/session";
+import { getSession } from "@/lib/session";
 
 /**
  * POST /api/billing/plan  { plan: "free" | "pro" }
- * Used by the "Adjust plan" dialog. Depending on the billing mode it either
- * returns a Stripe Checkout URL to redirect to, or applies the change directly.
+ * Changes the signed-in account's plan (the Plans page). Depending on the
+ * billing mode and on whether a card is saved, it pays with that card, returns
+ * a Stripe Checkout URL to redirect to, or applies the change directly.
  */
 export async function POST(req: Request) {
-  const ctx = await getContext();
-  if (!ctx) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
-  if (ctx.workspace.role !== "owner") {
-    return Response.json({ ok: false, error: "Only the workspace owner can change the plan." }, { status: 403 });
-  }
-
+  const session = await getSession();
+  if (!session) return Response.json({ ok: false, error: "You are signed out. Sign in again." }, { status: 401 });
   const body = (await req.json().catch(() => null)) as { plan?: string } | null;
   if (body?.plan !== "free" && body?.plan !== "pro") {
     return Response.json({ ok: false, error: "plan must be \"free\" or \"pro\"" }, { status: 400 });
   }
 
   try {
-    const result = await changePlan(ctx.workspace, ctx.user.email, body.plan);
+    const result = await changePlan(session.user, body.plan);
     return Response.json(result, { status: result.ok ? 200 : 409 });
   } catch (err) {
     console.error("[billing] plan change failed:", err);

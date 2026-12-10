@@ -28,7 +28,6 @@ export async function POST(req: Request) {
   const res = await handleChat({
     bot: ctx.bot,
     workspaceId: ctx.workspaceId,
-    plan: ctx.plan,
     channel: ctx.via === "api-key" ? "api" : "widget",
     conversationId: body.conversationId ?? null,
     visitorId: body.visitorId ?? null,

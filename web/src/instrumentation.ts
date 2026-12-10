@@ -17,7 +17,7 @@ export async function register() {
   try {
     const { reconcileDemoPlans } = await import("@/lib/billing");
     const n = await reconcileDemoPlans();
-    if (n > 0) console.log(`[wisp] billing: ${n} workspace${n > 1 ? "s" : ""} on a demo Pro plan moved back to Free (upgrades now go through Stripe)`);
+    if (n > 0) console.log(`[wisp] billing: ${n} account${n > 1 ? "s" : ""} on a demo Pro plan moved back to Free (upgrades now go through Stripe)`);
   } catch {
     // The database may not be reachable yet (first start, migrations pending); nothing to reconcile then.
   }

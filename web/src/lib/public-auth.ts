@@ -5,17 +5,8 @@ import { hashApiKey } from "@/lib/ids";
 export type PublicContext = {
   bot: typeof schema.bots.$inferSelect;
   workspaceId: string;
-  plan: string;
   via: "public-key" | "api-key";
 };
-
-async function workspacePlan(workspaceId: string) {
-  const ws = await db.query.workspaces.findFirst({
-    where: eq(schema.workspaces.id, workspaceId),
-    columns: { plan: true },
-  });
-  return ws?.plan ?? "free";
-}
 
 /**
  * Resolves the caller of the public API.
@@ -39,7 +30,7 @@ export async function resolvePublicContext(req: Request): Promise<PublicContext 
           () => {},
           () => {},
         );
-      return { bot, workspaceId: row.workspaceId, plan: await workspacePlan(row.workspaceId), via: "api-key" };
+      return { bot, workspaceId: row.workspaceId, via: "api-key" };
     }
   }
 
@@ -47,7 +38,7 @@ export async function resolvePublicContext(req: Request): Promise<PublicContext 
   if (pk.startsWith("wsp_pk_")) {
     const bot = await db.query.bots.findFirst({ where: eq(schema.bots.publicKey, pk) });
     if (!bot) return null;
-    return { bot, workspaceId: bot.workspaceId, plan: await workspacePlan(bot.workspaceId), via: "public-key" };
+    return { bot, workspaceId: bot.workspaceId, via: "public-key" };
   }
   return null;
 }

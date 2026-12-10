@@ -1,38 +1,47 @@
 # Wisp — AI support from your own documentation
 
-Wisp is a multi-tenant SaaS that turns a company's PDFs, web pages and notes into a support chatbot that **answers with citations**, lives on any website through a one-line widget, and **hands over to a human** when it should. It ships with an agent inbox, billing with plans and quotas, a public REST API, a background ingestion worker written in Go, and an eval suite that measures retrieval quality.
+Wisp is a multi-tenant SaaS that turns a company's PDFs, web pages and notes into a support chatbot that **answers with citations**, lives on any website through a one-line widget, and **hands over to a human** when it should. An account can run any number of **projects** (one assistant each) and bring a team into each one with **invite links** and roles. It ships with an agent inbox, plans billed per account (one subscription covers all of a person's projects, with enforced limits), a public REST API, a background ingestion worker written in Go, and an eval suite that measures retrieval quality.
 
 ![Landing page](docs/screenshots/landing-light.png)
 
-| Playground — each citation is tied to its passage | Inbox — a human takes over (dark mode) |
+| Knowledge base — where a project opens; bulk upload and bulk actions | Playground — each citation is tied to its passage |
 | --- | --- |
-| ![Playground](docs/screenshots/playground.png) | ![Inbox](docs/screenshots/inbox-dark.png) |
+| ![Knowledge base](docs/screenshots/knowledge-base.png) | ![Playground](docs/screenshots/playground.png) |
 
-| Knowledge base — bulk upload and bulk actions | Widget on a customer site (dark mode) |
+| Inbox — a human takes over (dark mode) | Widget on a customer site (dark mode) |
 | --- | --- |
-| ![Knowledge base](docs/screenshots/knowledge-base.png) | ![Widget](docs/screenshots/widget-dark.png) |
+| ![Inbox](docs/screenshots/inbox-dark.png) | ![Widget](docs/screenshots/widget-dark.png) |
 
-| Adjust plan | Settings (dark mode) |
+| Account settings → Profile — how the team sees you | Account settings → Billing — plan, card and invoices (dark mode) |
 | --- | --- |
-| ![Adjust plan](docs/screenshots/billing-adjust.png) | ![Settings](docs/screenshots/settings-dark.png) |
+| ![Profile](docs/screenshots/account.png) | ![Billing](docs/screenshots/account-billing-dark.png) |
 
-| Overview | API reference |
+| Plans — what each plan gives, and paying for Pro | Account settings → Usage — all your projects against one plan |
 | --- | --- |
-| ![Overview](docs/screenshots/overview.png) | ![API reference](docs/screenshots/api-docs.png) |
+| ![Plans](docs/screenshots/plans.png) | ![Usage](docs/screenshots/account-usage.png) |
 
-| Sign in — Google, GitHub or email | A source — every passage that was indexed |
+| Projects — one assistant each; the arrow at the top of the menu leads here | Members — invite links and roles (dark mode) |
 | --- | --- |
-| ![Sign in](docs/screenshots/sign-in.png) | ![Source](docs/screenshots/source-detail.png) |
+| ![Projects](docs/screenshots/projects.png) | ![Members](docs/screenshots/members-dark.png) |
+
+| Project settings → General — the project's profile (dark mode) | Project settings → Widget — live preview and the snippet |
+| --- | --- |
+| ![General](docs/screenshots/settings-general-dark.png) | ![Widget settings](docs/screenshots/settings-widget.png) |
+
+| Joining a project from an invite link | API reference |
+| --- | --- |
+| ![Invite](docs/screenshots/invite.png) | ![API reference](docs/screenshots/api-docs.png) |
 
 ## What it does
 
+- **Projects and teams** — an account owns and joins any number of projects; each one has its own assistant, knowledge base, inbox, API keys, picture and address (`/app/<project>/…`). The top of the menu shows the project you're in, with an arrow back to the projects page, where you move between them. People join through **invite links** (role, how long the link works, how many people may use it; links can be turned off). Roles are **owner** (deleting the project; the project runs on the owner's plan), **admin** (knowledge base, assistant, widget, API keys, members) and **agent** (inbox and playground; the knowledge base read-only); every server action and route checks them. Ownership can be transferred, members can leave.
 - **Knowledge base** — upload many PDFs / `.txt` / `.md` files at once, add web pages (Google Docs links included) or paste text. A Go worker extracts the text, chunks it with overlap and page numbers, embeds it and stores vectors in PostgreSQL + pgvector. Select rows to re-index or delete in bulk; open a source to read every passage that was indexed and the original file.
 - **RAG chat with citations** — every answer is grounded in the top-k chunks by cosine similarity; citations carry the source, page and score. The playground shows the retrieved context next to each answer, draws a thread from each citation to its passage, and tells apart what was cited from what was only retrieved.
 - **Human handoff** — the model gets a `request_human` tool. Escalated conversations land in the inbox and the team is emailed; agents reply from the dashboard and the widget picks replies up live. The bot stays silent while a human owns the thread, and the transcript shows where it changed hands.
 - **Embeddable widget** — `<script src=".../widget.js" data-bot-key="wsp_pk_…">`. 17 KB, framework-free, Shadow DOM, streaming, light/dark (`data-theme="auto"` follows the host page). Under each answer it lists the sources that answer cites; pressing one opens the passage.
 - **Public API** — `POST /api/v1/chat` streams Server-Sent Events; `wsp_sk_` API keys (hashed); CORS with per-bot allowed origins. Reference at `/docs`.
-- **Billing** — Free and Pro plans, usage meters and enforced quotas. "Adjust plan" runs Stripe Checkout (a test key is all it needs), confirms the payment on return, schedules downgrades at period end and lists invoices. `BILLING_DEMO=true` switches plans instantly without Stripe, in a clearly labelled demo mode.
-- **Accounts** — email + password with a confirmation link (an account only works once its owner has opened the link sent to the address), "Continue with Google / GitHub", connecting or disconnecting those under Settings, forgot/reset password by email (SMTP), sessions revoked on reset.
+- **Billing per account** — a plan (Free or Pro) belongs to a person, not to a project. Everything their projects use counts against the owner's limits, whoever on the team did the work, and the limits are enforced; Pro has no limit on projects or team members. A plan is private: only its owner sees it (next to their name at the bottom of the menu), and the rest of a team never learns it. **Billing** shows the plan, its monthly price, the next payment date, the **saved card** (entered on Stripe's own page) and the invoices; **Change plan** opens the **Plans** page, which explains both plans and pays for Pro with the saved card without leaving Wisp — or on Stripe Checkout when there is none. Downgrades wait for the end of the paid month. `BILLING_DEMO=true` switches plans instantly without Stripe, in a clearly labelled demo mode.
+- **Account settings** — one popup, opened from the profile menu (**Your account**, **Usage**) and centred over the blurred, frozen page, with three tabs: **Profile** (the card the team sees — picture, username, email — where a click on the picture changes or removes it; the username; a password change by email link), **Billing** and **Usage** (every meter, and the figures per project). Sign-up is email + password with a confirmation link (an account only works once its owner has opened the link), or "Continue with Google / GitHub". Forgot/reset password by email (SMTP), sessions revoked on reset.
 - **Light and dark mode** — one token-based design system across marketing pages, dashboard, docs, emails and widget; no flash on load. Typefaces are bundled, so nothing is fetched from a font service.
 - **Mock mode** — runs end to end with **no API keys**: deterministic hashing embeddings and an extractive answerer exercise every code path.
 - **Evals** — `node evals/run.mjs` scores retrieval hit-rate, top-1 precision, keyword correctness, handoff accuracy, abstention and latency.
@@ -43,7 +52,7 @@ Wisp ties every answer to the passage it came from, so the interface is built ar
 
 - A citation is a small numbered ring; in the playground a thread runs from the ring under an answer to the passage it points at.
 - A conversation is a thread too. It is **iris** while the assistant holds it and turns **ember** at the message where a person takes over.
-- The product sits on a **frame** (the rail, the hero, the header and footer): lavender in the light theme, night in the dark one. Each page is a stage set into it, and the whole site changes theme together.
+- The product sits on a **frame** (the rail, the hero, the header and footer): lavender in the light theme, night in the dark one. Each page is a stage set into it, and the whole site changes theme together. In the dashboard the frame is exactly the size of the window and only the page inside the stage scrolls, so the frame never moves.
 - Two voices in type: **SUSE** for everything Wisp says, **Literata** (a book serif) for passages quoted from your documents. Geist Mono is for code only.
 
 All of it comes from the tokens in `web/src/app/globals.css`; the widget takes its accent from the bot's settings and keeps ember for the human.
@@ -77,7 +86,7 @@ docker compose up --build -d  # db (pgvector) + web + worker
 docker compose logs -f web    # shows the active configuration
 ```
 
-Open <http://localhost:3000>, create an account (a workspace and a bot are created for you), add sources under **Knowledge base**, ask a question in **Playground**, then **Settings → Open the demo page** to try the widget on a stand-in customer site.
+Open <http://localhost:3000>, create an account and name your first project (its assistant is created with it), add sources under **Knowledge base**, ask a question in **Playground**, then **Settings → Widget → Try it on the demo page** to try the widget on a stand-in customer site. To bring someone in, create an invite link under **Settings → Members** and open it in another browser. Your plan, its limits and what your projects use are under the profile menu → **Usage**.
 
 ## Configuration: one `.env` file
 
@@ -85,7 +94,7 @@ All settings live in **one file: `.env` next to `docker-compose.yml`**. Docker p
 
 - After editing it with Docker: `docker compose up -d` (this re-creates the containers; restarting them from Docker Desktop does **not** re-read `.env`).
 - After editing it in dev mode: stop and start `npm run dev` (and the worker).
-- The server prints what it is using when it starts, and **Settings → Server configuration** shows the same:
+- The server prints what it is using when it starts:
 
 ```
 [wisp] AI: anthropic (claude-haiku-5-5) · embeddings: mock · email: smtp (smtp.gmail.com) · billing: demo · url: http://localhost:3000
@@ -142,7 +151,20 @@ http://localhost:3000/api/auth/callback/github
 - **Google:** https://console.cloud.google.com/apis/credentials → **Create credentials → OAuth client ID**, type **Web application**. Authorized JavaScript origin `http://localhost:3000`, redirect URI the Google address above. Put the client id and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
 - **GitHub:** https://github.com/settings/developers → **New OAuth App**. Homepage `http://localhost:3000`, callback the GitHub address above. Put the client id and a generated secret in `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
 
-Restart after changing them. Google and GitHub vouch for the email address, so those accounts skip the confirmation link. **Settings → Your account** shows how someone can sign in and connects or disconnects Google and GitHub (the last remaining way to sign in can't be removed).
+Restart after changing them. Google and GitHub vouch for the email address, so those accounts skip the confirmation link. Continuing with Google or GitHub with the address of an existing account opens that account, once its address is confirmed.
+
+### Plans and limits
+
+A plan belongs to an account and covers every project that account owns. A project runs on its owner's plan: an admin or agent working in someone else's project uses that person's limits, never their own.
+
+| | Free | Pro — $29/month |
+| --- | --- | --- |
+| Projects you own | 2 | Unlimited |
+| Sources, all projects together | 25 | 500 |
+| Messages per month (widget, API and playground) | 500 | 10,000 |
+| Team members (people besides you, each counted once) | 2 | Unlimited |
+
+The numbers live in `web/src/lib/plans.ts` (`null` means no limit). When a limit is reached the action is refused. The owner is told which limit of their plan was reached; everyone else in the project only learns that the project can't take more right now, never the owner's plan; website visitors only see that the assistant can't answer right now.
 
 ### Stripe (test mode — free)
 
@@ -154,13 +176,15 @@ The Stripe **test secret key** is the only thing needed to try the whole payment
 STRIPE_SECRET_KEY=sk_test_...
 ```
 
-2. **Billing → Adjust plan → Pro → Continue to checkout**, pay with `4242 4242 4242 4242`, any future date, any CVC. Back from Checkout the payment is checked with Stripe and the workspace is Pro straight away; the $29/month price is created in your Stripe account on first use. Choosing Free afterwards schedules the downgrade for the end of the period; **Invoices & payment** opens Stripe's Customer Portal, and the billing page lists the invoices.
+2. Open the profile menu → **Your account** → **Billing**. **Add card** opens Stripe's page for a card: use `4242 4242 4242 4242`, any future date, any CVC. Back in Wisp the card is shown under **Payment card** (Wisp only ever sees its brand, last four digits and expiry).
+3. **Change plan** opens the Plans page. With a card saved, **Pay $29 and switch to Pro** charges it straight away without leaving Wisp; without one, **Continue to payment** goes to Stripe Checkout, and that card is saved for the monthly payments. Either way the account is Pro at once, for every project it owns; the $29/month price is created in your Stripe account on first use. If the bank declines the saved card (or wants to confirm the payment), Wisp offers Stripe's page instead.
+4. Billing now shows the next payment date and the invoices; **Replace** swaps the card the renewals use. **Switch to Free** on the Plans page stops the payments at the end of the paid month (**Keep Pro** undoes it).
 
-Without a Stripe key, "Adjust plan" explains how to connect it. `BILLING_DEMO=true` instead switches plans instantly without any payment (a demo Pro plan goes back to Free once demo billing is turned off).
+Without a Stripe key, the Plans page explains how to connect it. `BILLING_DEMO=true` instead switches plans instantly without any payment (a demo Pro plan goes back to Free once demo billing is turned off).
 
 Optional: `STRIPE_PRICE_PRO=price_…` to use a price of your own (required with a live key), and `STRIPE_WEBHOOK_SECRET` with `stripe listen --forward-to localhost:3000/api/billing/webhook` ([Stripe CLI](https://docs.stripe.com/stripe-cli)) to receive renewals and failed payments while running locally.
 
-In production, add `https://your-domain/api/billing/webhook` as a webhook endpoint in the dashboard with the events `checkout.session.completed`, `customer.subscription.created/updated/deleted` and `invoice.payment_failed`.
+In production, add `https://your-domain/api/billing/webhook` as a webhook endpoint in the dashboard with the events `checkout.session.completed` (payments and saved cards), `customer.subscription.created/updated/deleted` and `invoice.payment_failed`.
 
 ### All variables
 
@@ -181,7 +205,7 @@ In production, add `https://your-domain/api/billing/webhook` as a webhook endpoi
 | `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` | — | Proxies or OpenAI-compatible servers (Ollama, LM Studio) |
 | `WORKER_APP_URL` | `http://web:3000` | Where a dockerised worker reaches the app |
 | `WORKER_CONCURRENCY`, `EMBED_CONCURRENCY`, `EMBED_BATCH_SIZE` | 2, 4, 32 | Worker tuning |
-| `DB_POOL_MAX`, `UPLOAD_DIR` | 10, `./data/uploads` | App tuning |
+| `DB_POOL_MAX`, `UPLOAD_DIR` | 10, `./data/uploads` | App tuning; uploaded PDFs and profile pictures live in `UPLOAD_DIR` |
 
 ## Development setup
 
@@ -242,7 +266,7 @@ Integration points can be pointed at local fakes: `ANTHROPIC_BASE_URL` / `OPENAI
 node evals/run.mjs --url http://localhost:3000 --key wsp_pk_...
 ```
 
-Add the two fixtures from `evals/fixtures/` to the workspace first. Latest run in **mock mode** (hashing embeddings, extractive answers):
+Add the two fixtures from `evals/fixtures/` to a project first (the key is that project's public bot key, under **Settings → Widget**). Latest run in **mock mode** (hashing embeddings, extractive answers):
 
 | Metric | Result |
 | --- | --- |
@@ -261,12 +285,18 @@ The one miss ("refund on an annual plan after 20 days" ranks the shipping FAQ fi
 .env.example              every setting, documented (copy to .env)
 docker-compose.yml        db + web + worker
 web/                      Next.js app
-  src/app/                routes: landing, (auth), app/* dashboard, api/*, demo, docs
+  src/app/                routes: landing, (auth) incl. invite/[token], app/[project]/* dashboard,
+                          app/(account)/* projects · new · plans, api/*, demo, docs
   src/app/globals.css     design tokens (light + dark) — the only place colours are defined
   src/app/fonts/          bundled typefaces (SUSE, Literata) and their licence; loaded in src/app/fonts.ts
   src/components/ui/      Button, Input, Card, Modal, Toast, CodeBlock, ThemeToggle, Knot, ThreadLink, LocalTime
+  src/lib/projects.ts     project lookup + authorization (requireProject, authorize), creating and deleting
+  src/lib/permissions.ts  roles (owner · admin · agent), what each may do, the settings categories
+  src/lib/members.ts      members, invite links (create, accept atomically), the owner's team-member limit
   src/lib/ai/             embedding.ts · retrieval.ts (pgvector) · llm.ts (providers + mock) · chat.ts (SSE pipeline)
-  src/lib/billing.ts      plans, quotas, Stripe checkout/portal/webhook sync, plan changes
+  src/lib/plans.ts        Free / Pro: prices, limits, what each includes
+  src/lib/billing.ts      account plans, usage and limits, the saved card, Stripe checkout/webhook sync, plan changes
+  src/components/app/account-dialog.tsx  the Account settings popup (Profile · Billing · Usage); plan-picker.tsx the Plans page
   src/lib/mail.ts         SMTP mailer with console fallback
   src/lib/jobs.ts         job leasing (SKIP LOCKED), completion, retries with backoff
   src/lib/env.ts          configuration + validation warnings
@@ -281,7 +311,7 @@ evals/                    questions.json · run.mjs · fixtures/
 
 - Telegram / WhatsApp channels (the public API and conversation model are channel-agnostic)
 - Hybrid search (BM25 + vectors) and re-ranking; OCR for scanned PDFs
-- Team invitations UI (memberships and roles exist)
+- Invitations by email next to links, and an audit log of who changed what
 - Private Google Drive / Notion sources through OAuth
 - LLM-graded evals and a cost-per-answer report
 

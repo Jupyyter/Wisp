@@ -5,7 +5,7 @@ import { MailCheck } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { SOCIAL_LABEL, SocialButtons, type SocialProviderId } from "@/components/social-buttons";
 import { authClient } from "@/lib/auth-client";
-import { reloadTo } from "@/lib/navigation";
+import { isSafeNext, reloadTo } from "@/lib/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Notice } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
@@ -19,7 +19,7 @@ function oauthErrorText(code: string, via: SocialProviderId | null) {
       return `Sign-in with ${name} was cancelled.`;
     case "account_not_linked":
     case "unable_to_link_account":
-      return `A Wisp account with this email already exists. Sign in with its password, then connect ${name} under Settings.`;
+      return `A Wisp account with this email already exists. Sign in with its password, then connect ${name} under Your account.`;
     case "email_not_found":
       return `${name} didn't share an email address. Make one public (or verified) in your ${name} settings and try again.`;
     case "state_mismatch":
@@ -33,7 +33,7 @@ function oauthErrorText(code: string, via: SocialProviderId | null) {
 
 const noop = () => () => {};
 
-/** ?next=/app/… from the address bar (read after hydration; empty on the server). */
+/** ?next=/app/… (or /invite/…) from the address bar (read after hydration; empty on the server). */
 function useNextParam() {
   const search = useSyncExternalStore(
     noop,
@@ -41,7 +41,7 @@ function useNextParam() {
     () => "",
   );
   const next = new URLSearchParams(search).get("next");
-  return next && next.startsWith("/app") ? next : null;
+  return isSafeNext(next) ? next : null;
 }
 
 export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login" | "signup"; plan?: PlanId; providers?: SocialProviderId[] }) {
@@ -118,27 +118,37 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
     reloadTo(target);
   }
 
-  /** Where to go once signed in. */
+  /** Where to go once signed in: back to the invite (or page) that sent the person here, else into the app. */
   function landing() {
-    if (mode === "signup" && plan === "pro") return "/app/billing?adjust=pro";
-    if (mode === "login" && nextParam) return nextParam;
+    if (nextParam) return nextParam;
+    // Someone who picked Pro on the pricing page lands on the Billing tab of the account popup, with Pro ready to confirm.
+    if (mode === "signup" && plan === "pro") return "/app?account=billing&plan=pro";
     return "/app";
   }
 
-  if (sentTo) return <CheckInbox email={sentTo} callbackURL={confirmUrl(plan === "pro" ? "/app/billing?adjust=pro" : "/app")} onBack={() => setSentTo(null)} />;
+  const joining = nextParam?.startsWith("/invite/") ?? false;
+
+  if (sentTo) return <CheckInbox email={sentTo} callbackURL={confirmUrl(landing())} joining={joining} onBack={() => setSentTo(null)} />;
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      {mode === "signup" && plan === "pro" && (
+      {joining && (
         <Notice tone="info" className="text-[13px]">
-          You picked <strong>Pro</strong>. Create your account first — you&apos;ll confirm the plan on the next screen.
+          {mode === "signup"
+            ? "Create your account, confirm your email, and you'll be taken back to your invite to join the project."
+            : "Sign in and you'll be taken back to your invite to join the project."}
+        </Notice>
+      )}
+      {!joining && mode === "signup" && plan === "pro" && (
+        <Notice tone="info" className="text-[13px]">
+          You picked <strong>Pro</strong>. Create your account first — you&apos;ll confirm the plan right after.
         </Notice>
       )}
       <SocialButtons
         providers={providers}
         // The next page is read in the browser; Google and GitHub accounts arrive already confirmed.
-        callbackURL={mode === "signup" && plan === "pro" ? "/app/billing?adjust=pro" : (nextParam ?? "/app")}
-        newUserCallbackURL={plan === "pro" ? "/app/billing?adjust=pro" : "/app"}
+        callbackURL={landing()}
+        newUserCallbackURL={nextParam ?? (plan === "pro" ? "/app?account=billing&plan=pro" : "/app")}
         errorPath={mode === "signup" ? "/signup" : "/login"}
         disabled={loading}
         onError={setError}
@@ -188,14 +198,14 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
         {mode === "signup" ? (
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
+            <Link href={nextParam ? `/login?next=${encodeURIComponent(nextParam)}` : "/login"} className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
               Sign in
             </Link>
           </>
         ) : (
           <>
             New to Wisp?{" "}
-            <Link href="/signup" className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
+            <Link href={nextParam ? `/signup?next=${encodeURIComponent(nextParam)}` : "/signup"} className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
               Create an account
             </Link>
           </>
@@ -211,7 +221,7 @@ function confirmUrl(next: string) {
 }
 
 /** Shown after sign-up: the account waits for the link in the email. */
-function CheckInbox({ email, callbackURL, onBack }: { email: string; callbackURL: string; onBack: () => void }) {
+function CheckInbox({ email, callbackURL, joining, onBack }: { email: string; callbackURL: string; joining: boolean; onBack: () => void }) {
   const [sending, setSending] = useState(false);
   const [resent, setResent] = useState(false);
 
@@ -234,7 +244,8 @@ function CheckInbox({ email, callbackURL, onBack }: { email: string; callbackURL
       <div>
         <h2 className="text-lg font-[600] text-fg">Check your inbox</h2>
         <p className="mt-1.5 text-[15px] leading-relaxed text-fg-3">
-          We sent a confirmation link to <strong className="font-[600] text-fg">{email}</strong>. Open it to finish creating your account; it works for 24 hours.
+          We sent a confirmation link to <strong className="font-[600] text-fg">{email}</strong>. Open it to finish creating your account
+          {joining ? " and join the project" : ""}; it works for 24 hours.
         </p>
       </div>
       <p className="text-sm leading-relaxed text-fg-3">Nothing there after a minute? Look in spam, or send it again.</p>

@@ -5,7 +5,6 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env, socialProviders } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
-import { bootstrapWorkspaceForUser } from "@/lib/workspace";
 
 /**
  * Origins allowed to call the auth API. A deployed site only trusts APP_URL.
@@ -139,12 +138,11 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       enabled: true,
-      // A signed-in user may connect a Google/GitHub account that uses another
-      // email address (Settings → Sign-in methods). Automatic linking by email
-      // on sign-in keeps Better Auth's default: it only happens when the
-      // existing account's email is verified, so nobody can pre-register
+      // "Continue with Google / GitHub" with the address of an existing account
+      // signs into that account. Better Auth only links by email when the
+      // existing account's address is confirmed, so nobody can pre-register
       // someone else's address and wait for them to "Continue with Google".
-      allowDifferentEmails: true,
+      // Accounts with a different address are never linked.
     },
   },
   // Rate limiting is on in production builds. Better Auth's default for the
@@ -166,17 +164,9 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 30, // 30 days
     updateAge: 60 * 60 * 24, // refresh once a day
   },
-  databaseHooks: {
-    user: {
-      create: {
-        after: async (createdUser) => {
-          // Every new account gets a workspace and a bot so the product is
-          // usable immediately after sign-up.
-          await bootstrapWorkspaceForUser(createdUser.id, createdUser.name);
-        },
-      },
-    },
-  },
+  // No project is created at sign-up: someone who arrives through an invite
+  // link joins that project instead, and everyone else names their first
+  // project on /app/new.
   plugins: [nextCookies()],
 });
 

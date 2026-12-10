@@ -12,7 +12,7 @@
  *   node evals/run.mjs --url http://localhost:3000 --key wsp_pk_... [--out evals/results.json]
  *
  * Before running, add evals/fixtures/acme-policies.pdf and the "Shipping FAQ"
- * text (see evals/fixtures/README.md) to the workspace that owns the key.
+ * text (see evals/fixtures/README.md) to the project that owns the key.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

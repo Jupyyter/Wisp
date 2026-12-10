@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
-import { getContext } from "@/lib/session";
+import { authorize } from "@/lib/projects";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,18 +15,17 @@ function disposition(name: string) {
 
 /**
  * GET /api/sources/:id/file — the original of an uploaded source (the PDF, or
- * the pasted text). Only members of the owning workspace can read it.
+ * the pasted text). Only members of the project it belongs to can read it.
  */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const c = await getContext();
-  if (!c) return Response.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
   if (!UUID.test(id)) return Response.json({ error: "not found" }, { status: 404 });
 
-  const source = await db.query.sources.findFirst({
-    where: and(eq(schema.sources.id, id), eq(schema.sources.workspaceId, c.workspace.id)),
-  });
+  const source = await db.query.sources.findFirst({ where: eq(schema.sources.id, id) });
   if (!source) return Response.json({ error: "not found" }, { status: 404 });
+  // Every member of the project may read its sources (agents included).
+  const auth = await authorize(source.workspaceId);
+  if (!auth.ok) return Response.json({ error: auth.status === 401 ? "unauthorized" : "not found" }, { status: auth.status === 401 ? 401 : 404 });
 
   const common = { "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" };
 
