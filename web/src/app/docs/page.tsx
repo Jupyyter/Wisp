@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DocsToc } from "@/components/docs-toc";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { SiteShell } from "@/components/site-shell";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Code } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "API reference" };
 
@@ -25,7 +25,7 @@ data: {"text":"Refunds are available within "}
 event: delta
 data: {"text":"30 days [1]."}
 
-event: handoff            # only when the bot escalated
+event: handoff            # only when it was handed to a person
 data: {"reason":"User asked for a human"}
 
 event: done
@@ -68,116 +68,99 @@ for (;;) {
   }
 }`;
 
-const toc = [
-  ["auth", "Authentication"],
-  ["chat", "Send a message"],
-  ["conversation", "Read a conversation"],
-  ["bot", "Bot configuration"],
-  ["node", "Node.js example"],
-  ["errors", "Errors & limits"],
-] as const;
-
-const link = "font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text";
+const link = "font-[600] text-brand-text underline decoration-brand-line decoration-2 underline-offset-4 hover:decoration-brand-text";
 
 export default function DocsPage() {
   return (
-    <div className="flex min-h-full flex-col bg-frame">
-      <SiteHeader />
-      <div className="flex-1 rounded-t-4xl bg-bg">
-        <main className="mx-auto flex w-full max-w-6xl gap-16 px-5 pb-24 pt-14 md:pt-16">
-          <aside className="sticky top-28 hidden h-fit w-52 shrink-0 lg:block">
-            <div className="mb-3 text-[13px] font-[550] text-fg-3">On this page</div>
-            <DocsToc items={toc} />
-          </aside>
+    <SiteShell page="docs">
+      <main className="space-y-5">
+        <div className="px-2 pb-1 pt-4 lg:pt-6">
+          <h1 className="display text-[clamp(2.5rem,5vw,4rem)] text-fg">API reference</h1>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-2">Everything the widget does, you can do from your own backend. All endpoints are CORS-enabled.</p>
+        </div>
 
-          <article className="min-w-0 max-w-3xl flex-1">
-            <h1 className="display text-[clamp(2.5rem,5vw,3.5rem)] text-fg">API reference</h1>
-            <p className="mt-4 text-lg leading-relaxed text-fg-2">Everything the widget does, you can do from your own backend. All endpoints are CORS-enabled.</p>
+        <Section id="auth" title="Authentication">
+          <p>Each chatbot has two kinds of credentials:</p>
+          <ul className="mt-4 space-y-3">
+            <li className="flex gap-3">
+              <span className="mt-[0.65rem] size-2.5 shrink-0 rounded-full bg-brand" />
+              <span>
+                <strong className="font-[620] text-fg">Public key</strong> (<Code>wsp_pk_…</Code>) is safe to put in HTML. Sent as <Code>X-Bot-Key</Code>, it can chat and
+                read its own conversations, nothing else.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-[0.65rem] size-2.5 shrink-0 rounded-full bg-brand" />
+              <span>
+                <strong className="font-[620] text-fg">API key</strong> (<Code>wsp_sk_…</Code>) is secret. Create it on the chatbot&apos;s{" "}
+                <Link href="/app?to=api" className={link}>
+                  API page
+                </Link>{" "}
+                and send it as <Code>Authorization: Bearer</Code>. Only its SHA-256 hash is stored.
+              </span>
+            </li>
+          </ul>
+        </Section>
 
-            <Section id="auth" title="Authentication">
-              <p>Each project has two kinds of credentials:</p>
-              <ul className="mt-4 space-y-3">
-                <li className="flex gap-3">
-                  <span className="mt-[0.6rem] size-2 shrink-0 rounded-full border-[1.5px] border-brand" />
-                  <span>
-                    <strong className="font-[550] text-fg">Public bot key</strong> (<Code>wsp_pk_…</Code>) — safe to put in HTML. Sent as <Code>X-Bot-Key</Code>. It can chat and
-                    read its own conversations, nothing else.
-                  </span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="mt-[0.6rem] size-2 shrink-0 rounded-full border-[1.5px] border-brand" />
-                  <span>
-                    <strong className="font-[550] text-fg">API key</strong> (<Code>wsp_sk_…</Code>) — secret, created in the project under{" "}
-                    <Link href="/app?to=settings/api" className={link}>
-                      Settings → API
-                    </Link>
-                    . Sent as <Code>Authorization: Bearer</Code>. Keys are stored as SHA-256 hashes.
-                  </span>
-                </li>
-              </ul>
-            </Section>
+        <Section id="chat" title="Send a message" endpoint="POST /api/v1/chat">
+          <p>
+            Sends a message and streams the answer. Omit <Code>conversationId</Code> to start a new conversation; reuse the one returned in the <Code>meta</Code>{" "}
+            event to continue it.
+          </p>
+          <CodeBlock className="mt-5" code={chatExample} language="http" title="Request" />
+          <p className="mt-6">
+            The response is <Code>text/event-stream</Code>:
+          </p>
+          <CodeBlock className="mt-5" code={streamExample} language="sse" title="Response stream" />
+          <p className="mt-6">
+            While a conversation is in <em>handoff</em> (a person took over) the chatbot stays silent: you receive <Code>meta</Code>, <Code>handoff</Code> and{" "}
+            <Code>done</Code> only. Poll the conversation endpoint for agent replies.
+          </p>
+        </Section>
 
-            <Section id="chat" title="Send a message" endpoint="POST /api/v1/chat">
-              <p>
-                Sends a message and streams the answer. Omit <Code>conversationId</Code> to start a new conversation; reuse the one returned in the <Code>meta</Code>{" "}
-                event to continue it.
-              </p>
-              <CodeBlock className="mt-5" code={chatExample} language="http" title="Request" />
-              <p className="mt-6">
-                The response is <Code>text/event-stream</Code>:
-              </p>
-              <CodeBlock className="mt-5" code={streamExample} language="sse" title="Response stream" />
-              <p className="mt-6">
-                While a conversation is in <em>handoff</em> (a human agent took over) the bot stays silent: you receive <Code>meta</Code>, <Code>handoff</Code> and{" "}
-                <Code>done</Code> only. Poll the conversation endpoint for agent replies.
-              </p>
-            </Section>
+        <Section id="conversation" title="Read a conversation" endpoint="GET /api/v1/conversations/:id?after=ISO-8601">
+          <p>
+            Returns the status and messages, optionally only those created after a timestamp. The widget uses it to pick up human replies. Assistant messages carry
+            the passages they were answered from in <Code>citations</Code>, in the order the answer numbers them.
+          </p>
+          <CodeBlock className="mt-5" code={conversationExample} language="json" title="Response" />
+        </Section>
 
-            <Section id="conversation" title="Read a conversation" endpoint="GET /api/v1/conversations/:id?after=ISO-8601">
-              <p>
-                Returns the status and messages, optionally only those created after a timestamp. The widget uses it to pick up human replies. Assistant messages carry
-                the passages they were answered from in <Code>citations</Code>, in the order the answer numbers them.
-              </p>
-              <CodeBlock className="mt-5" code={conversationExample} language="json" title="Response" />
-            </Section>
+        <Section id="bot" title="Read the chatbot" endpoint="GET /api/v1/bot">
+          <p>
+            How a chatbot looks and greets: <Code>name</Code>, <Code>image</Code> (the address of its picture, or <Code>null</Code>), <Code>face</Code> (the number of the
+            face Wisp draws when there is no picture), <Code>greeting</Code>, <Code>accentColor</Code> and <Code>handoffEnabled</Code>.
+          </p>
+        </Section>
 
-            <Section id="bot" title="Bot configuration" endpoint="GET /api/v1/bot">
-              <p>
-                Public widget configuration for a bot key: <Code>name</Code>, <Code>greeting</Code>, <Code>accentColor</Code>, <Code>handoffEnabled</Code>.
-              </p>
-            </Section>
+        <Section id="node" title="Node.js example">
+          <CodeBlock code={nodeExample} language="js" title="chat.mjs" />
+        </Section>
 
-            <Section id="node" title="Node.js example">
-              <CodeBlock code={nodeExample} language="js" title="chat.mjs" />
-            </Section>
-
-            <Section id="errors" title="Errors & limits">
-              <p>
-                Errors are JSON bodies with an <Code>error</Code> field: <Code>400</Code> invalid input, <Code>401</Code> bad key, <Code>404</Code> unknown conversation,{" "}
-                <Code>413</Code> payload too large, <Code>429</Code> the monthly message limit of the project owner&apos;s plan is reached. Errors that happen mid-stream arrive as an <Code>error</Code> event.
-              </p>
-            </Section>
-          </article>
-        </main>
-      </div>
-      <SiteFooter />
-    </div>
+        <Section id="errors" title="Errors & limits">
+          <p>
+            Errors are JSON bodies with an <Code>error</Code> field: <Code>400</Code> invalid input, <Code>401</Code> bad key, <Code>404</Code> unknown conversation,{" "}
+            <Code>413</Code> payload too large, <Code>429</Code> the monthly message limit of the owner&apos;s plan is reached. Errors that happen mid-stream arrive as an <Code>error</Code> event.
+          </p>
+        </Section>
+      </main>
+    </SiteShell>
   );
 }
 
 function Section({ id, title, endpoint, children }: { id: string; title: string; endpoint?: string; children: React.ReactNode }) {
   const [method, ...rest] = endpoint?.split(" ") ?? [];
   return (
-    <section id={id} className="mt-16 scroll-mt-28 text-base leading-[1.7] text-fg-2">
-      <h2 className="title text-[1.75rem] text-fg">{title}</h2>
-      {endpoint && (
-        <div className="mt-3 inline-flex max-w-full items-center gap-2.5 rounded-full bg-surface-2 py-1 pl-1 pr-4 font-mono text-[13px]">
-          <span className={method === "GET" ? "rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold text-ok-text" : "rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold text-brand-fg"}>
-            {method}
-          </span>
-          <span className="truncate text-fg">{rest.join(" ")}</span>
-        </div>
-      )}
+    <section id={id} className="scroll-mt-5 rounded-4xl bg-bg p-6 text-[17px] leading-[1.65] text-fg-2 shadow-card sm:p-9 xl:px-11">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 className="title text-[1.75rem] text-fg">{title}</h2>
+        {endpoint && (
+          <div className="inline-flex max-w-full items-center gap-3 rounded-xl bg-surface-2 p-1.5 pr-4 font-mono text-sm">
+            <span className={cn("rounded-lg px-2.5 py-1.5 text-[13px] font-semibold leading-none", method === "GET" ? "bg-ok-soft text-ok-text" : "bg-brand text-brand-fg")}>{method}</span>
+            <span className="min-w-0 text-fg [overflow-wrap:anywhere]">{rest.join(" ")}</span>
+          </div>
+        )}
+      </div>
       <div className="mt-4">{children}</div>
     </section>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { Check, Info, TriangleAlert, X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
@@ -36,12 +36,12 @@ export const toast = {
   info: (title: string, description?: string) => push("info", title, description),
 };
 
-// Toasts sit on the night frame in both themes, so the icons use the bright stops.
 const icons = {
-  success: <CheckCircle2 className="size-4 text-frame-ok" />,
-  error: <AlertTriangle className="size-4 text-frame-danger" />,
-  info: <Info className="size-4 text-frame-accent" />,
+  success: <Check className="size-4" strokeWidth={3} />,
+  error: <TriangleAlert className="size-4" strokeWidth={2.5} />,
+  info: <Info className="size-4" strokeWidth={2.5} />,
 };
+const discs = { success: "bg-[#5fe3ad] text-[#053524]", error: "bg-[#ffb3c4] text-[#5c0a22]", info: "bg-white text-frame" };
 
 export function Toaster() {
   const list = useSyncExternalStore(
@@ -54,9 +54,10 @@ export function Toaster() {
   );
 
   return (
+    // At the top, because the buttons that bring them up are at the bottom (Reply, Save) or at the sides.
     // Toasts stay clickable while a dialog makes the rest of the page inert.
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 sm:items-end"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 sm:p-5"
       role="region"
       aria-label="Notifications"
       data-stays-interactive
@@ -65,17 +66,15 @@ export function Toaster() {
         <div
           key={t.id}
           role={t.kind === "error" ? "alert" : "status"}
-          className={cn(
-            "on-frame pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-2xl bg-frame px-4 py-3.5 text-frame-fg shadow-pop ring-1 ring-frame-line",
-          )}
+          className="popup on-frame pointer-events-auto flex w-full max-w-sm animate-toast-in items-center gap-3.5 rounded-3xl bg-frame py-3 pl-3.5 pr-3 text-frame-fg shadow-pop"
         >
-          <span className="mt-0.5 shrink-0">{icons[t.kind]}</span>
+          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", discs[t.kind])}>{icons[t.kind]}</span>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-[550] text-frame-fg">{t.title}</div>
-            {t.description && <div className="mt-0.5 text-[13px] leading-snug text-frame-fg-2">{t.description}</div>}
+            <div className="text-base font-[620] leading-snug text-frame-fg">{t.title}</div>
+            {t.description && <div className="mt-0.5 text-sm leading-snug text-frame-fg-2">{t.description}</div>}
           </div>
-          <button onClick={() => dismiss(t.id)} className="rounded-full p-1 text-frame-fg-3 hover:bg-frame-2 hover:text-frame-fg" aria-label="Dismiss">
-            <X className="size-3.5" />
+          <button onClick={() => dismiss(t.id)} className="flex size-9 shrink-0 items-center justify-center rounded-xl text-frame-fg-2 transition-colors hover:bg-white/15 hover:text-frame-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring" aria-label="Dismiss">
+            <X className="size-[18px]" strokeWidth={2.25} />
           </button>
         </div>
       ))}

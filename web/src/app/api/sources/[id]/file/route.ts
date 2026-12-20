@@ -3,7 +3,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
-import { authorize } from "@/lib/projects";
+import { authorize } from "@/lib/chatbots";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,7 +15,7 @@ function disposition(name: string) {
 
 /**
  * GET /api/sources/:id/file — the original of an uploaded source (the PDF, or
- * the pasted text). Only members of the project it belongs to can read it.
+ * the pasted text). Only people who manage the chatbot it belongs to can read it.
  */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -23,8 +23,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 
   const source = await db.query.sources.findFirst({ where: eq(schema.sources.id, id) });
   if (!source) return Response.json({ error: "not found" }, { status: 404 });
-  // Every member of the project may read its sources (agents included).
-  const auth = await authorize(source.workspaceId);
+  // Everyone who manages the chatbot may read its sources (agents included).
+  const auth = await authorize(source.chatbotId);
   if (!auth.ok) return Response.json({ error: auth.status === 401 ? "unauthorized" : "not found" }, { status: auth.status === 401 ? 401 : 404 });
 
   const common = { "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" };

@@ -4,18 +4,26 @@
  * Usage: <script src="https://your-wisp.app/widget.js" data-bot-key="wsp_pk_..." async></script>
  * Optional: data-theme="light" (default) | "dark" | "auto" (follow the host page / OS).
  *
+ * On a site that changes pages without loading them (React, Vue …) the chat stays
+ * when the page changes. window.wispWidget.remove() takes it off again.
+ *
  * Framework-free, renders inside a Shadow DOM so host-page CSS cannot leak in
  * (or out). Talks to the public API with the bot's public key. Built with
  * esbuild into /public/widget.js (see scripts/build-widget.mjs).
  */
-import { citedNumbers, renderMarkdownLite } from "../lib/markdown-lite";
+import { faceSvg } from "../lib/faces";
+import { citedNumbers, quoted, renderMarkdownLite } from "../lib/markdown-lite";
+import { readableOn } from "../lib/readable-on";
 import { streamChat } from "../lib/sse-client";
 import { WIDGET_CSS } from "./styles";
 
-type BotConfig = { name: string; greeting: string; accentColor: string; handoffEnabled: boolean };
+/** What /api/v1/bot says about the chatbot. Without a picture it is drawn with face number `face`. */
+type Config = { name: string; image: string | null; face: number; greeting: string; accentColor: string };
 /** A passage an answer was written from; [1] in the text is the first one. */
 type Cite = { sourceName: string; page?: number; excerpt?: string };
 type Msg = { role: "user" | "assistant" | "agent" | "system"; content: string; id?: string; citations?: Cite[] };
+/** The chat that is on the page now, for the page to take it off. */
+type Running = { key: string; remove: () => void };
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -49,7 +57,6 @@ function rand() {
 const ICON_CHAT = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
 const ICON_X = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
 const ICON_SEND = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`;
-const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4M8 14h.01M16 14h.01"/></svg>`;
 
 (function boot() {
   if (typeof window === "undefined") return;
@@ -59,8 +66,24 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
   if (!keyAttr) return console.warn("[wisp] missing data-bot-key attribute");
   const botKey: string = keyAttr;
   const base = script.dataset.apiBase ?? new URL(script.src, location.href).origin;
-  if ((window as unknown as { __wispLoaded?: boolean }).__wispLoaded) return;
-  (window as unknown as { __wispLoaded?: boolean }).__wispLoaded = true;
+  // The page changed while this file was loading, and took its script tag along.
+  if (!script.isConnected) return;
+
+  // One chat per page: the same one isn't started twice, and another chatbot's takes the place of the first.
+  const page = window as unknown as { wispWidget?: Running };
+  if (page.wispWidget?.key === botKey) return;
+  page.wispWidget?.remove();
+  /** Ends everything the chat started: requests, timers and listeners. */
+  const ended = new AbortController();
+  const { signal } = ended;
+  page.wispWidget = {
+    key: botKey,
+    remove() {
+      ended.abort();
+      host.remove();
+      if (page.wispWidget?.key === botKey) delete page.wispWidget;
+    },
+  };
 
   const visitorId = persisted("wisp:visitor", () => rand());
   const convKey = `wisp:conv:${botKey}`;
@@ -94,8 +117,10 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
   };
   applyTheme();
   if (themePref === "auto") {
-    media.addEventListener("change", applyTheme);
-    new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    media.addEventListener("change", applyTheme, { signal });
+    const observer = new MutationObserver(applyTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+    signal.addEventListener("abort", () => observer.disconnect());
   }
 
   const launcher = el("button", "wisp-launcher", { "aria-label": "Open chat" });
@@ -103,7 +128,7 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
   const panel = el("div", "wisp-panel wisp-hidden", { role: "dialog", "aria-label": "Support chat" });
   panel.innerHTML = `
     <div class="wisp-header">
-      <div class="wisp-avatar">${ICON_BOT}</div>
+      <div class="wisp-avatar"></div>
       <div class="wisp-title"><div class="wisp-name">…</div><div class="wisp-status">Online</div></div>
       <button class="wisp-close" aria-label="Close">${ICON_X}</button>
     </div>
@@ -119,23 +144,38 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
   const messagesEl = $<HTMLDivElement>(".wisp-messages");
   const inputEl = $<HTMLTextAreaElement>(".wisp-input");
   const nameEl = $<HTMLDivElement>(".wisp-name");
+  const avatarEl = $<HTMLDivElement>(".wisp-avatar");
   const statusEl = $<HTMLDivElement>(".wisp-status");
   const form = $<HTMLFormElement>(".wisp-form");
 
-  let config: BotConfig = { name: "Assistant", greeting: "Hi! How can I help?", accentColor: "#6d5dfc", handoffEnabled: true };
+  let config: Config = { name: "Assistant", image: null, face: 0, greeting: "Hi! How can I help?", accentColor: "#2340e6" };
 
-  fetch(`${base}/api/v1/bot`, { headers: { "X-Bot-Key": botKey } })
+  fetch(`${base}/api/v1/bot`, { headers: { "X-Bot-Key": botKey }, signal })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then((c: BotConfig) => {
+    .then((c: Config) => {
       config = c;
       nameEl.textContent = c.name;
+      showPicture(c);
+      const on = readableOn(c.accentColor);
       host.style.setProperty("--wisp-accent", c.accentColor);
+      host.style.setProperty("--wisp-on", on);
+      host.classList.toggle("wisp-pale", on !== "#ffffff");
       if (messagesEl.childElementCount === 0) addMessage({ role: "assistant", content: c.greeting });
     })
     .catch(() => {
       nameEl.textContent = "Assistant";
       addMessage({ role: "system", content: "Chat is unavailable right now." });
     });
+
+  /** Its picture or, without one (or when the picture can't be loaded), its face. */
+  function showPicture(c: Config) {
+    avatarEl.innerHTML = faceSvg(c.face);
+    if (!c.image) return;
+    const img = new Image();
+    img.alt = "";
+    img.onload = () => avatarEl.replaceChildren(img);
+    img.src = c.image;
+  }
 
   launcher.addEventListener("click", () => toggle(!open));
   $(".wisp-close").addEventListener("click", () => toggle(false));
@@ -168,7 +208,7 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
   async function loadHistory() {
     if (!conversationId) return;
     try {
-      const r = await fetch(`${base}/api/v1/conversations/${conversationId}`, { headers: { "X-Bot-Key": botKey } });
+      const r = await fetch(`${base}/api/v1/conversations/${conversationId}`, { headers: { "X-Bot-Key": botKey }, signal });
       if (!r.ok) {
         localStorage.removeItem(convKey);
         conversationId = null;
@@ -242,8 +282,9 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
           lastSeen = new Date().toISOString();
         },
       },
-      { headers: { "X-Bot-Key": botKey } },
+      { headers: { "X-Bot-Key": botKey }, signal },
     ).catch((err: Error) => {
+      if (signal.aborted) return;
       bubble.classList.remove("wisp-typing");
       console.warn("[wisp]", err);
       bubble.textContent = "Sorry, the assistant could not be reached. Please try again.";
@@ -252,12 +293,12 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
   }
 
   // Poll for human-agent replies while the panel is open.
-  setInterval(async () => {
+  const poll = setInterval(async () => {
     if (!open || !conversationId || busy) return;
     try {
       const url = new URL(`${base}/api/v1/conversations/${conversationId}`);
       if (lastSeen) url.searchParams.set("after", lastSeen);
-      const r = await fetch(url, { headers: { "X-Bot-Key": botKey } });
+      const r = await fetch(url, { headers: { "X-Bot-Key": botKey }, signal });
       if (!r.ok) return;
       const data = (await r.json()) as { conversation: { status: typeof status }; messages: (Msg & { createdAt: string })[] };
       for (const m of data.messages) {
@@ -267,6 +308,7 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
       if (data.conversation.status !== status) setStatus(data.conversation.status);
     } catch {}
   }, 4000);
+  signal.addEventListener("abort", () => clearInterval(poll));
 
   function addMessage(m: Msg) {
     const row = el("div", `wisp-row wisp-${m.role}`);
@@ -307,12 +349,13 @@ const ICON_BOT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
       const name = el("span", "wisp-source-name");
       name.textContent = c.sourceName + (c.page ? `, p. ${c.page}` : "");
       item.append(num, name);
-      if (c.excerpt) {
+      const { excerpt } = c;
+      if (excerpt) {
         item.addEventListener("click", () => {
           open = open === n ? 0 : n;
           for (const other of Array.from(list.children)) other.setAttribute("aria-expanded", "false");
           if (open) item.setAttribute("aria-expanded", "true");
-          quote.textContent = open ? `${c.excerpt}…` : "";
+          quote.textContent = open ? quoted(excerpt) : "";
           quote.classList.toggle("wisp-hidden", !open);
           if (open) quote.scrollIntoView({ block: "nearest" });
         });

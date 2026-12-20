@@ -31,8 +31,8 @@ async function Outcome({ searchParams }: { searchParams: SearchParams }) {
   const expired = /expired/i.test(error);
   return (
     <>
-      <h1 className="title text-[1.75rem] text-fg">{expired ? "This link has expired" : "This link doesn't work"}</h1>
-      <p className="mb-7 mt-2 text-[15px] leading-relaxed text-fg-3">
+      <h1 className="title text-[2rem] text-fg">{expired ? "This link has expired" : "This link doesn't work"}</h1>
+      <p className="mb-7 mt-2.5 text-base leading-relaxed text-fg-2">
         {expired
           ? "Confirmation links work for 24 hours."
           : "It was already used, or it was copied incompletely."}{" "}

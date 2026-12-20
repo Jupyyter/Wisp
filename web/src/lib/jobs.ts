@@ -17,7 +17,7 @@ export async function leaseNextJob(workerId: string) {
   const result = await db.execute<{
     id: string;
     source_id: string;
-    workspace_id: string;
+    chatbot_id: string;
     attempts: number;
   }>(dsql`
     UPDATE ingest_jobs
@@ -34,7 +34,7 @@ export async function leaseNextJob(workerId: string) {
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
-    RETURNING id, source_id, workspace_id, attempts
+    RETURNING id, source_id, chatbot_id, attempts
   `);
 
   const job = result.rows[0];
@@ -53,7 +53,7 @@ export async function leaseNextJob(workerId: string) {
   return {
     id: job.id,
     sourceId: source.id,
-    workspaceId: job.workspace_id,
+    chatbotId: job.chatbot_id,
     attempt: job.attempts,
     source: {
       type: source.type as "pdf" | "url" | "text",
@@ -97,7 +97,7 @@ export async function completeJob(jobId: string, body: { chunks: WorkerChunk[]; 
       await tx.insert(schema.chunks).values(
         slice.map((c) => ({
           sourceId: job.sourceId,
-          workspaceId: job.workspaceId,
+          chatbotId: job.chatbotId,
           idx: c.idx,
           content: c.content,
           tokenCount: c.tokenCount,
@@ -172,12 +172,12 @@ export async function heartbeatJob(jobId: string, workerId: string) {
   return res.length > 0;
 }
 
-export async function enqueueIngest(sourceId: string, workspaceId: string) {
+export async function enqueueIngest(sourceId: string, chatbotId: string) {
   // Replace any job that has not started yet so re-index clicks do not pile up.
   await db
     .delete(schema.ingestJobs)
     .where(and(eq(schema.ingestJobs.sourceId, sourceId), eq(schema.ingestJobs.status, "queued")));
-  await db.insert(schema.ingestJobs).values({ sourceId, workspaceId });
+  await db.insert(schema.ingestJobs).values({ sourceId, chatbotId });
   await db
     .update(schema.sources)
     .set({ status: "queued", error: null, updatedAt: new Date() })

@@ -3,197 +3,251 @@
 /* `dark:` utilities follow the data-theme attribute set by the theme script. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ───────────────────────────── Design tokens ─────────────────────────────
-   Every colour in the app comes from these variables. Components use the
-   semantic Tailwind classes generated below (bg-surface, text-fg-2,
-   border-line, bg-brand, bg-frame, text-human-text …), never raw palette
-   colours, so light and dark mode stay consistent everywhere.
+/* ───────────────────────────── One colour makes a room ─────────────────────────────
+   Every chatbot has a colour of its own, and its part of the dashboard is painted in
+   it: the menu, the wallpaper, whatever is selected. All of that is computed here from
+   one value, --paint. The menu sets it for the page (components/app/sidebar.tsx),
+   and an element with the class `room` and its own --paint is painted on its own, such
+   as a chatbot's card on the home page.
 
-   The palette has three roles:
-     frame  the canvas the product sits on (app rail, hero, header, footer):
-            a lavender tint in the light theme, night in the dark one
-     iris   the assistant, and everything Wisp does by itself
-     ember  a person: handoffs, agent replies, anything waiting for a human
-   Passages quoted from sources are set in the serif and marked in lilac.   */
+   Lightness is fixed and only the hue and the strength come from the chatbot, so any
+   colour a person picks gives the same contrast. The paint itself (menu, painted cards, the
+   chatbot's messages) is nearly the same in both themes, and what lies around it changes. So the
+   light theme is not harsh and the dark one not dull: the menu stands out 4.7 : 1 from the
+   wallpaper in light and 2.5 : 1 in dark, a message of the chatbot 4.5 : 1 and 3 : 1.
+
+   Components never use raw colours, only the semantic Tailwind classes generated further
+   down (bg-frame, bg-brand, text-fg-2 …):
+
+     room     the wallpaper everything lies on; inside is the same within a card, where
+              messages and documents lie
+     frame    painted panels with light text on them: the menu
+     pill     the menu item you are on
+     bg       cards; surface-2 and surface-3 are quiet fills on a card
+     brand    the chatbot: main buttons, and anything that is selected
+     human    people: somebody who is waiting, a reply from the team. Always yellow,
+              which stands out in every room                                           */
+
+@property --paint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2340e6;
+}
 
 :root {
+  --paint: #2340e6;
+}
+
+:root,
+.room {
   color-scheme: light;
 
-  --frame: #ebe7fb;
-  --frame-2: #ded8f7;
-  --frame-3: #cfc6f2;
-  --frame-line: rgb(29 21 71 / 0.1);
-  --frame-fg: #1d1547;
-  --frame-fg-2: #453c70;
-  --frame-fg-3: #655d8f;
-  /* Status colours that read on the frame. */
-  --frame-ok: #0a7a52;
-  --frame-danger: #b8202f;
-  --frame-human: #b03f0c;
-  /* The iris used for marks, knots and the active item on the frame. */
-  --frame-accent: #5b3df0;
+  --room: oklch(from var(--paint) 0.902 min(calc(c * 0.25), 0.04) h);
+  --room-doodle: oklch(from var(--paint) 0.858 min(calc(c * 0.33), 0.053) h);
+  --inside: oklch(from var(--paint) 0.94 min(calc(c * 0.17), 0.027) h);
+  --inside-doodle: oklch(from var(--paint) 0.9 min(calc(c * 0.26), 0.04) h);
 
-  --bg: #f8f7fe;
-  --surface: #ffffff;
-  --surface-2: #f2effc;
-  --surface-3: #e6e1f8;
-  --line: #e6e1f5;
-  --line-strong: #cdc6ea;
+  --frame: oklch(from var(--paint) 0.49 min(calc(c * 0.68), 0.12) h);
+  --frame-2: oklch(from var(--paint) 0.536 min(calc(c * 0.66), 0.114) h);
+  --frame-3: oklch(from var(--paint) 0.62 min(calc(c * 0.66), 0.115) h);
+  --frame-line: rgb(255 255 255 / 0.24);
+  --frame-fg: #ffffff;
+  --frame-fg-2: oklch(from var(--paint) 0.985 min(calc(c * 0.04), 0.006) h);
+  --frame-doodle: oklch(from var(--paint) 0.522 min(calc(c * 0.68), 0.12) h);
+  --pill: #ffffff;
+  --pill-fg: oklch(from var(--paint) 0.4 min(c, 0.15) h);
 
-  --fg: #1d1547;
-  --fg-2: #453c70;
-  --fg-3: #6b6394;
-  --fg-4: #8a83b2;
+  --bg: oklch(from var(--paint) 0.987 min(calc(c * 0.025), 0.005) h);
+  --surface: oklch(from var(--paint) 0.995 min(calc(c * 0.01), 0.002) h);
+  --surface-2: oklch(from var(--paint) 0.957 min(calc(c * 0.08), 0.014) h);
+  --surface-3: oklch(from var(--paint) 0.915 min(calc(c * 0.13), 0.022) h);
+  --sheet: #ffffff;
+  --line: oklch(from var(--paint) 0.893 min(calc(c * 0.11), 0.018) h);
+  --line-strong: oklch(from var(--paint) 0.78 min(calc(c * 0.15), 0.026) h);
+  /* The outline of something you type in or tick: at least 3:1. */
+  --field: oklch(from var(--paint) 0.63 min(calc(c * 0.16), 0.028) h);
 
-  --brand: #5b3df0;
-  --brand-hover: #4a2bd9;
+  --fg: oklch(from var(--paint) 0.3 min(calc(c * 0.2), 0.034) h);
+  --fg-2: oklch(from var(--paint) 0.415 min(calc(c * 0.18), 0.03) h);
+  --fg-3: oklch(from var(--paint) 0.485 min(calc(c * 0.17), 0.028) h);
+  --fg-4: oklch(from var(--paint) 0.52 min(calc(c * 0.16), 0.026) h);
+
+  --brand: oklch(from var(--paint) 0.525 min(c, 0.155) h);
+  --brand-hover: oklch(from var(--paint) 0.47 min(c, 0.15) h);
   --brand-fg: #ffffff;
-  --brand-soft: #ece8ff;
-  --brand-line: #cdc3ff;
-  --brand-text: #4a2bd9;
-  --ring: rgb(91 61 240 / 0.3);
+  --brand-soft: oklch(from var(--paint) 0.945 min(calc(c * 0.2), 0.036) h);
+  --brand-line: oklch(from var(--paint) 0.82 min(calc(c * 0.48), 0.09) h);
+  --brand-text: oklch(from var(--paint) 0.46 min(c, 0.165) h);
+  --ring: oklch(from var(--paint) 0.6 min(c, 0.18) h / 0.35);
   --brand-ring: var(--ring);
-  --focus-stage: #5b3df0;
+  --focus-stage: oklch(from var(--paint) 0.45 min(c, 0.18) h);
   --focus: var(--focus-stage);
-  --mark: #dcd3ff;
+  --mark: oklch(from var(--paint) 0.885 min(calc(c * 0.42), 0.075) h);
 
-  --human: #f2683c;
-  --human-hover: #e85a2d;
-  --human-fg: #150f3d;
-  --human-soft: #ffe9e0;
-  --human-line: #ffc7b3;
-  --human-text: #a3360e;
+  /* What the chatbot says, on the wallpaper. */
+  --bubble: oklch(from var(--paint) 0.53 min(c, 0.145) h);
+  --bubble-fg: #ffffff;
+  /* A chatbot's own card and its drawn face: its colour, as strong as white text allows. */
+  --own-l: 0.525;
+  --own-c: 0.15;
+  --card: oklch(from var(--paint) var(--own-l) min(c, var(--own-c)) h);
+  --card-doodle: oklch(from var(--paint) 0.562 min(c, var(--own-c)) h);
 
-  --ok: #0e9f6e;
-  --ok-soft: #e0f6ec;
-  --ok-line: #a9e2ca;
-  --ok-text: #0a6c4b;
+  /* Strength of the small coloured signs: people without a picture, kinds of sources (lib/hue.ts). */
+  --tint: 0.105;
 
-  --warn: #c98a04;
-  --warn-soft: #fff4d6;
-  --warn-line: #f1d98f;
-  --warn-text: #7a5505;
+  --human: #ffcd3d;
+  --human-hover: #f7bc12;
+  --human-fg: #332400;
+  --human-soft: #fff1c4;
+  --human-text: #7d5200;
 
-  --danger: #d92d3f;
-  --danger-hover: #bb2030;
-  --danger-soft: #fdeaec;
-  --danger-line: #f5bdc3;
-  --danger-text: #a51c2b;
+  --ok: #0b8a5d;
+  --ok-soft: #dcf5e9;
+  --ok-text: #08694a;
 
-  --info: #5b3df0;
-  --info-soft: #ece8ff;
-  --info-line: #cdc3ff;
-  --info-text: #4a2bd9;
+  --warn: #b87900;
+  --warn-soft: #fff1c4;
+  --warn-text: #6f4b00;
 
-  --code-bg: #f3f0fd;
-  --code-head: #ebe7fb;
-  --code-fg: #1d1547;
-  --code-muted: #5f5789;
-  --code-line: rgb(29 21 71 / 0.1);
-  --tok-tag: #4a2bd9;
-  --tok-attr: #0a6f8c;
-  --tok-str: #0a7a52;
-  --tok-num: #b03f0c;
-  --tok-com: #7a72a6;
-  --tok-key: #b01f6c;
+  --danger: #c9184a;
+  --danger-hover: #a50f3a;
+  --danger-soft: #ffe5ec;
+  --danger-text: #a50f3a;
 
-  --overlay: rgb(21 15 61 / 0.55);
-  --elev-soft: 0 1px 2px rgb(21 15 61 / 0.06);
-  --elev-pop: 0 28px 70px -24px rgb(21 15 61 / 0.5), 0 0 0 1px rgb(21 15 61 / 0.08);
-  --elev-glow: 0 40px 90px -36px rgb(21 15 61 / 0.6);
+  --info: var(--brand);
+  --info-soft: var(--brand-soft);
+  --info-text: var(--brand-text);
+
+  /* Code is a dark screen in both themes. */
+  --code-bg: oklch(from var(--paint) 0.38 min(calc(c * 0.36), 0.06) h);
+  --code-head: oklch(from var(--paint) 0.43 min(calc(c * 0.4), 0.066) h);
+  --code-fg: #f1f2f8;
+  --code-muted: oklch(from var(--paint) 0.87 min(calc(c * 0.12), 0.02) h);
+  --code-line: rgb(255 255 255 / 0.12);
+  --tok-tag: #a9c1ff;
+  --tok-attr: #8adcf0;
+  --tok-str: #97e6bd;
+  --tok-num: #ffbd9c;
+  --tok-com: #bfc2d6;
+  --tok-key: #ffaad8;
+
+  --overlay: oklch(from var(--paint) 0.25 min(calc(c * 0.3), 0.06) h / 0.5);
+  --elev-soft: 0 1px 2px rgb(20 20 50 / 0.12), 0 4px 10px -6px rgb(20 20 50 / 0.25);
+  --elev-card: 0 1px 2px rgb(20 20 50 / 0.07), 0 16px 36px -22px oklch(from var(--paint) 0.3 min(calc(c * 0.6), 0.1) h / 0.5);
+  --elev-pop: 0 24px 60px -18px oklch(from var(--paint) 0.2 min(calc(c * 0.4), 0.08) h / 0.55), 0 0 0 1px rgb(20 20 50 / 0.08);
+  --elev-sheet: 0 1px 3px rgb(20 20 50 / 0.12), 0 12px 26px -16px rgb(20 20 50 / 0.3);
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="dark"] .room {
   color-scheme: dark;
 
-  --frame: #0c0823;
-  --frame-2: #181139;
-  --frame-3: #231b50;
-  --frame-line: rgb(214 204 255 / 0.12);
-  --frame-fg: #f1eeff;
-  --frame-fg-2: #b9b0e3;
-  --frame-fg-3: #8a81ba;
-  --frame-ok: #5fe0a8;
-  --frame-danger: #ff8f9a;
-  --frame-human: #ff9a78;
-  --frame-accent: #b9adff;
+  --room: oklch(from var(--paint) 0.165 min(calc(c * 0.22), 0.038) h);
+  --room-doodle: oklch(from var(--paint) 0.258 min(calc(c * 0.28), 0.05) h);
+  --inside: oklch(from var(--paint) 0.2 min(calc(c * 0.22), 0.038) h);
+  --inside-doodle: oklch(from var(--paint) 0.284 min(calc(c * 0.28), 0.05) h);
 
-  --bg: #16113a;
-  --surface: #1d1746;
-  --surface-2: #261f55;
-  --surface-3: #322a69;
-  --line: #2d2661;
-  --line-strong: #453c85;
+  --frame: oklch(from var(--paint) 0.44 min(calc(c * 0.7), 0.125) h);
+  --frame-2: oklch(from var(--paint) 0.345 min(calc(c * 0.56), 0.1) h);
+  --frame-3: oklch(from var(--paint) 0.56 min(calc(c * 0.6), 0.105) h);
+  --frame-doodle: oklch(from var(--paint) 0.485 min(calc(c * 0.7), 0.125) h);
+  --pill: oklch(from var(--paint) 0.9 min(calc(c * 0.8), 0.08) h);
+  --pill-fg: oklch(from var(--paint) 0.22 min(calc(c * 0.4), 0.07) h);
 
-  --fg: #f1eeff;
-  --fg-2: #cdc6ee;
-  --fg-3: #a199cc;
-  --fg-4: #8078ae;
+  --bg: oklch(from var(--paint) 0.295 min(calc(c * 0.2), 0.036) h);
+  --surface: oklch(from var(--paint) 0.37 min(calc(c * 0.21), 0.038) h);
+  --surface-2: oklch(from var(--paint) 0.365 min(calc(c * 0.21), 0.038) h);
+  --surface-3: oklch(from var(--paint) 0.45 min(calc(c * 0.23), 0.042) h);
+  --sheet: oklch(from var(--paint) 0.35 min(calc(c * 0.18), 0.032) h);
+  --line: oklch(from var(--paint) 0.44 min(calc(c * 0.22), 0.04) h);
+  --line-strong: oklch(from var(--paint) 0.58 min(calc(c * 0.24), 0.044) h);
+  --field: oklch(from var(--paint) 0.68 min(calc(c * 0.2), 0.036) h);
 
-  --brand: #6f5af7;
-  --brand-hover: #8170ff;
-  --brand-fg: #ffffff;
-  --brand-soft: rgb(126 106 255 / 0.2);
-  --brand-line: rgb(140 122 255 / 0.5);
-  --brand-text: #bfb4ff;
-  --ring: rgb(150 134 255 / 0.45);
-  --focus-stage: #a99bff;
-  --mark: #43349a;
+  --fg: #ffffff;
+  --fg-2: oklch(from var(--paint) 0.93 min(calc(c * 0.06), 0.01) h);
+  --fg-3: oklch(from var(--paint) 0.845 min(calc(c * 0.09), 0.015) h);
+  --fg-4: oklch(from var(--paint) 0.79 min(calc(c * 0.1), 0.016) h);
 
-  --human: #ff8a63;
-  --human-hover: #ff9c7a;
-  --human-fg: #150f3d;
-  --human-soft: rgb(255 138 99 / 0.16);
-  --human-line: rgb(255 138 99 / 0.42);
-  --human-text: #ffb9a0;
+  --brand: oklch(from var(--paint) 0.81 min(c, 0.125) h);
+  --brand-hover: oklch(from var(--paint) 0.87 min(c, 0.1) h);
+  --brand-fg: oklch(from var(--paint) 0.2 min(calc(c * 0.4), 0.065) h);
+  --brand-soft: oklch(from var(--paint) 0.43 min(calc(c * 0.5), 0.085) h);
+  --brand-line: oklch(from var(--paint) 0.62 min(calc(c * 0.6), 0.11) h);
+  --brand-text: oklch(from var(--paint) 0.87 min(c, 0.1) h);
+  --ring: oklch(from var(--paint) 0.8 min(c, 0.12) h / 0.45);
+  --focus-stage: oklch(from var(--paint) 0.85 min(c, 0.1) h);
+  --mark: oklch(from var(--paint) 0.46 min(calc(c * 0.6), 0.11) h);
 
-  --ok: #3ddc97;
-  --ok-soft: rgb(61 220 151 / 0.14);
-  --ok-line: rgb(61 220 151 / 0.36);
-  --ok-text: #86ecbf;
+  --bubble: oklch(from var(--paint) 0.5 min(calc(c * 0.9), 0.16) h);
+  --own-l: 0.51;
+  --own-c: 0.175;
+  --card-doodle: oklch(from var(--paint) 0.555 min(c, var(--own-c)) h);
 
-  --warn: #f3c24d;
-  --warn-soft: rgb(243 194 77 / 0.14);
-  --warn-line: rgb(243 194 77 / 0.38);
-  --warn-text: #f7d684;
+  --tint: 0.14;
 
-  --danger: #dc3447;
-  --danger-hover: #e84b5d;
-  --danger-soft: rgb(255 93 108 / 0.15);
-  --danger-line: rgb(255 93 108 / 0.4);
-  --danger-text: #ffa9b1;
+  --human: #ffd04a;
+  --human-hover: #ffdc78;
+  --human-soft: #614b0e;
+  --human-text: #ffdb7d;
 
-  --info: #8170ff;
-  --info-soft: rgb(126 106 255 / 0.2);
-  --info-line: rgb(140 122 255 / 0.5);
-  --info-text: #bfb4ff;
+  --ok: #3fd99a;
+  --ok-soft: #1c5340;
+  --ok-text: #a3f5d0;
 
-  --code-bg: #0c0823;
-  --code-head: #130d30;
-  --code-fg: #e9e5ff;
-  --code-muted: #a99fde;
-  --code-line: rgb(214 204 255 / 0.12);
-  --tok-tag: #b9adff;
-  --tok-attr: #7fd6ec;
-  --tok-str: #8fe3b6;
-  --tok-num: #ffb38f;
-  --tok-com: #8279b8;
-  --tok-key: #ff9fcf;
+  --warn: #f2c14b;
+  --warn-soft: #59450f;
+  --warn-text: #ffe4a1;
 
-  --overlay: rgb(4 2 14 / 0.7);
-  --elev-soft: 0 1px 2px rgb(0 0 0 / 0.3);
-  --elev-pop: 0 28px 70px -20px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(214 204 255 / 0.1);
-  --elev-glow: 0 40px 90px -36px rgb(0 0 0 / 0.85);
+  --danger: #ff6b8e;
+  --danger-hover: #ff8da7;
+  --danger-soft: #6a2137;
+  --danger-text: #ffc2cf;
+
+  --code-bg: oklch(from var(--paint) 0.14 min(calc(c * 0.14), 0.024) h);
+  --code-head: oklch(from var(--paint) 0.21 min(calc(c * 0.16), 0.028) h);
+
+  --overlay: rgb(0 0 0 / 0.62);
+  --elev-soft: 0 2px 8px -2px rgb(0 0 0 / 0.55);
+  --elev-card: 0 0 0 1px oklch(from var(--paint) 0.36 min(calc(c * 0.12), 0.02) h), 0 20px 44px -22px rgb(0 0 0 / 0.8);
+  --elev-pop: 0 28px 70px -20px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(255 255 255 / 0.14);
+  --elev-sheet: 0 0 0 1px rgb(255 255 255 / 0.08), 0 14px 30px -16px rgb(0 0 0 / 0.8);
 }
 
-/* Anything sitting on the frame. In the dark theme, focus rings have to read on night.
-   A menu or dialog that opens from the frame but has a page surface goes back with .on-stage. */
+/* A popup (dialog, menu, notification) lies on top of the page, so in the dark theme it gets a scale
+   of its own, a clear step lighter than the page's, and an outline of at least 3:1. A shadow can't show
+   where a dark panel ends on a dark page. In the light theme, white on the dimmed page is clear enough. */
+[data-theme="dark"] .popup {
+  --bg: oklch(from var(--paint) 0.36 min(calc(c * 0.21), 0.038) h);
+  --surface: oklch(from var(--paint) 0.425 min(calc(c * 0.22), 0.04) h);
+  --surface-2: oklch(from var(--paint) 0.42 min(calc(c * 0.22), 0.04) h);
+  --surface-3: oklch(from var(--paint) 0.482 min(calc(c * 0.23), 0.042) h);
+  --line: oklch(from var(--paint) 0.5 min(calc(c * 0.23), 0.042) h);
+  --line-strong: oklch(from var(--paint) 0.64 min(calc(c * 0.24), 0.044) h);
+  --field: oklch(from var(--paint) 0.74 min(calc(c * 0.16), 0.03) h);
+  --fg-3: oklch(from var(--paint) 0.895 min(calc(c * 0.08), 0.013) h);
+  --fg-4: oklch(from var(--paint) 0.84 min(calc(c * 0.09), 0.015) h);
+  --elev-pop: 0 0 0 1px oklch(from var(--paint) 0.66 min(calc(c * 0.2), 0.036) h), 0 28px 70px -16px rgb(0 0 0 / 0.9);
+}
+/* A menu that opens inside a popup is one step lighter again. */
+[data-theme="dark"] .popup .popup {
+  --bg: oklch(from var(--paint) 0.425 min(calc(c * 0.22), 0.04) h);
+  --surface-3: oklch(from var(--paint) 0.53 min(calc(c * 0.24), 0.044) h);
+}
+
+/* While the theme switches, nothing fades: the whole page changes in one frame (see ui/theme-toggle.tsx). */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* Anything on a painted panel: focus rings have to read on the paint.
+   A menu or dialog that opens from a panel but has a card's surface goes back with .on-stage. */
 .on-frame {
+  --brand-ring: rgb(255 255 255 / 0.5);
+  --focus: #ffffff;
   scrollbar-color: var(--frame-3) transparent;
-}
-[data-theme="dark"] .on-frame {
-  --brand-ring: rgb(190 178 255 / 0.55);
-  --focus: #b9adff;
 }
 .on-stage {
   --brand-ring: var(--ring);
@@ -202,28 +256,28 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-suse), var(--font-suse-ext), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-rubik), var(--font-rubik-ext), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-literata), var(--font-literata-ext), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 
+  --color-room: var(--room);
   --color-frame: var(--frame);
   --color-frame-2: var(--frame-2);
   --color-frame-3: var(--frame-3);
   --color-frame-line: var(--frame-line);
   --color-frame-fg: var(--frame-fg);
   --color-frame-fg-2: var(--frame-fg-2);
-  --color-frame-fg-3: var(--frame-fg-3);
-  --color-frame-ok: var(--frame-ok);
-  --color-frame-danger: var(--frame-danger);
-  --color-frame-human: var(--frame-human);
-  --color-frame-accent: var(--frame-accent);
+  --color-pill: var(--pill);
+  --color-pill-fg: var(--pill-fg);
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
+  --color-sheet: var(--sheet);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-field: var(--field);
 
   --color-fg: var(--fg);
   --color-fg-2: var(--fg-2);
@@ -238,30 +292,28 @@
   --color-brand-text: var(--brand-text);
   --color-brand-ring: var(--brand-ring);
   --color-mark: var(--mark);
+  --color-bubble: var(--bubble);
+  --color-bubble-fg: var(--bubble-fg);
+  --color-card: var(--card);
 
   --color-human: var(--human);
   --color-human-hover: var(--human-hover);
   --color-human-fg: var(--human-fg);
   --color-human-soft: var(--human-soft);
-  --color-human-line: var(--human-line);
   --color-human-text: var(--human-text);
 
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
-  --color-ok-line: var(--ok-line);
   --color-ok-text: var(--ok-text);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --color-warn-line: var(--warn-line);
   --color-warn-text: var(--warn-text);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-soft: var(--danger-soft);
-  --color-danger-line: var(--danger-line);
   --color-danger-text: var(--danger-text);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --color-info-line: var(--info-line);
   --color-info-text: var(--info-text);
 
   --color-code: var(--code-bg);
@@ -271,32 +323,30 @@
   --color-code-line: var(--code-line);
   --color-overlay: var(--overlay);
 
-  /* Fixed iris stops, the same in both themes (widget defaults, illustrations). */
-  --color-brand-300: #b9adff;
-  --color-brand-400: #9378ff;
-  --color-brand-500: #6d5dfc;
-  --color-brand-600: #5b3df0;
-  --color-brand-700: #4c2bd6;
-
   --shadow-soft: var(--elev-soft);
+  --shadow-card: var(--elev-card);
   --shadow-pop: var(--elev-pop);
-  --shadow-glow: var(--elev-glow);
+  --shadow-sheet: var(--elev-sheet);
 
-  /* Radii grow with the size of the thing: fields, panels, dialogs, the stage. */
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1.125rem;
-  --radius-3xl: 1.625rem;
-  --radius-4xl: 2rem;
+  /* Shape says what a thing is. Documents have paper's corners (rounded-sheet), controls and cards are
+     round and get rounder with their size, and only speech and people are fully round. */
+  --radius-sheet: 0.25rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.8125rem;
+  --radius-2xl: 1.0625rem;
+  --radius-3xl: 1.375rem;
+  --radius-4xl: 1.625rem;
 
   --animate-toast-in: toast-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-modal-in: modal-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-in: fade-in 0.15s ease-out;
+  --animate-page: page-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(-8px) scale(0.98);
   }
 }
 @keyframes modal-in {
@@ -310,15 +360,21 @@
     opacity: 0;
   }
 }
+/* A page settles into place. It is fully visible from the first frame, so this takes no time. */
+@keyframes page-in {
+  from {
+    transform: translateY(6px);
+  }
+}
 
 html {
   scroll-behavior: smooth;
-  /* What shows when a page is over-scrolled: the frame, never a white flash. */
-  background: var(--frame);
+  /* What shows when a page is over-scrolled: the wallpaper, never a white flash. */
+  background: var(--room);
 }
 
 body {
-  background: var(--bg);
+  background: var(--room);
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -326,14 +382,6 @@ body {
 }
 
 ::selection {
-  background: var(--mark);
-  color: var(--fg);
-}
-.on-frame ::selection {
-  background: var(--frame-3);
-  color: var(--frame-fg);
-}
-.on-stage ::selection {
   background: var(--mark);
   color: var(--fg);
 }
@@ -347,33 +395,24 @@ body {
   --surface-2: #f4f4f5;
   --surface-3: #e4e4e7;
   --line: #e4e4e7;
-  --line-strong: #d4d4d8;
   --fg: #18181b;
   --fg-2: #3f3f46;
-  --fg-3: #71717a;
-  --fg-4: #a1a1aa;
-  --brand-soft: #f4f4f5;
-  --brand-text: #18181b;
-  --ring: rgb(24 24 27 / 0.2);
-  --brand-ring: var(--ring);
+  --fg-3: #63636b;
+  --brand-ring: rgb(24 24 27 / 0.2);
   --focus: #18181b;
   --mark: #e4e4e7;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 [data-theme="dark"] .demo-site {
-  --bg: #0e0e10;
-  --surface: #17171a;
-  --surface-2: #212125;
-  --surface-3: #2c2c31;
-  --line: #2a2a2f;
-  --line-strong: #3a3a41;
-  --fg: #f4f4f5;
-  --fg-2: #d4d4d8;
-  --fg-3: #a1a1aa;
-  --fg-4: #71717a;
-  --brand-soft: #212125;
-  --brand-text: #f4f4f5;
-  --ring: rgb(244 244 245 / 0.25);
+  --bg: #0c0c0e;
+  --surface: #222227;
+  --surface-2: #2a2a30;
+  --surface-3: #383840;
+  --line: #3f3f48;
+  --fg: #fafafa;
+  --fg-2: #dcdce0;
+  --fg-3: #b4b4bd;
+  --brand-ring: rgb(244 244 245 / 0.25);
   --focus: #f4f4f5;
   --mark: #2c2c31;
 }
@@ -382,6 +421,13 @@ body {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
+}
+
+@layer base {
+  /* Native tick boxes in the chatbot's colour (a utility such as accent-human can still change it). */
+  input[type="checkbox"] {
+    accent-color: var(--brand);
+  }
 }
 
 /* Keyboard focus is always visible; components may replace this with a ring.
@@ -394,16 +440,70 @@ body {
 @layer components {
   /* ─────────────────────────────── Type ─────────────────────────────── */
 
-  /* Headlines are set light and large; nothing in the interface is heavier than 650. */
   .display {
-    font-weight: 300;
-    letter-spacing: -0.032em;
+    font-weight: 700;
+    letter-spacing: -0.04em;
     line-height: 1;
   }
   .title {
-    font-weight: 350;
+    font-weight: 680;
     letter-spacing: -0.022em;
-    line-height: 1.12;
+    line-height: 1.15;
+  }
+
+  /* The wallpaper: the little things a support chat is about, drawn like the chatbots' faces.
+     It lies on whatever background the element has. On a page that scrolls, .wallpaper-fixed
+     keeps it in place behind the content. */
+  .wallpaper {
+    position: relative;
+    isolation: isolate;
+  }
+  .wallpaper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--doodle, var(--room-doodle));
+    mask: url("./wallpaper.svg") 0 0 / 46rem;
+  }
+  .wallpaper-fixed::before {
+    position: fixed;
+  }
+  .on-frame.wallpaper {
+    --doodle: var(--frame-doodle);
+  }
+  .wallpaper.inside {
+    background: var(--inside);
+    --doodle: var(--inside-doodle);
+  }
+  /* Messages are cards too. In the dark theme they are a step lighter than the pane around them. */
+  [data-theme="dark"] .inside {
+    --bg: var(--surface);
+  }
+
+  /* A chatbot's own card. */
+  .painted {
+    background: var(--card);
+    color: #ffffff;
+    --doodle: var(--card-doodle);
+    --brand-ring: rgb(255 255 255 / 0.5);
+    --focus: #ffffff;
+  }
+
+  /* A chatbot's drawn face, wherever it appears in the dashboard: the same shade as its card.
+     --own is the chatbot's colour, which need not be the one the page is painted in. */
+  .own-paint {
+    background: oklch(from var(--own) var(--own-l) min(c, var(--own-c)) h);
+    color: #ffffff;
+  }
+
+  /* A document: a sheet of paper with square corners, lying on the wallpaper. */
+  .sheet {
+    background: var(--sheet);
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--elev-sheet);
   }
 
   /* A passage quoted from a source document: the serif is the documents' voice. */
@@ -503,76 +603,24 @@ body {
   .cite i {
     font-size: 0;
   }
-
-  /* ───────────────────────────── The thread ─────────────────────────────
-     Wisp's one signature: a thin line with ring knots. It is only used where
-     it says something: a citation tied to its passage, the steps of a
-     sequence, and who is holding a conversation (iris = assistant, ember =
-     person, grey = nobody).                                                 */
-
-  .thread {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .cites {
+    white-space: nowrap;
   }
-  .thread > li {
-    position: relative;
-    padding-left: 2.5rem;
-    padding-bottom: 1.375rem;
-    --knot: 1.375rem;
-    --in: var(--line-strong);
-    --out: var(--line-strong);
+  /* On a bubble in the chatbot's colour, everything inside is in the bubble's text colour. */
+  .on-bubble .cite {
+    color: inherit;
   }
-  .thread > li::before,
-  .thread > li::after {
-    content: "";
-    position: absolute;
-    left: calc(var(--knot) / 2 - 0.75px);
-    width: 1.5px;
-  }
-  .thread > li::before {
-    top: 0;
-    height: calc(var(--knot) / 2 + 0.125rem);
-    background: var(--in);
-  }
-  .thread > li::after {
-    top: calc(var(--knot) / 2 + 0.125rem);
-    bottom: 0;
-    background: var(--out);
-  }
-  .thread > li:first-child::before,
-  .thread > li:last-child::after {
-    display: none;
-  }
-  .thread > li:last-child {
-    padding-bottom: 0;
-  }
-  /* A <Knot> placed on the thread. Its colours come from the component. */
-  .thread > li > .knot {
-    position: absolute;
-    left: 0;
-    top: 0.125rem;
-    z-index: 1;
-  }
-  .thread > li.held-bot {
-    --in: var(--brand);
-    --out: var(--brand);
-  }
-  .thread > li.held-human {
-    --in: var(--human);
-    --out: var(--human);
+  .on-bubble .prose-chat code {
+    background: rgb(255 255 255 / 0.17);
+    border-color: transparent;
+    color: inherit;
   }
 
-  /* The drawn link between two things on screen (see components/ui/thread.tsx). */
+  /* The thread: the line from a citation to the passage it came from, in the playground
+     and on the landing page (see components/ui/thread.tsx). */
   @keyframes thread-draw {
     from {
       stroke-dashoffset: 1;
-    }
-  }
-  @keyframes thread-pop {
-    from {
-      opacity: 0;
-      transform: scale(0.4);
     }
   }
   .thread-path {
@@ -581,18 +629,6 @@ body {
   }
   .thread-animate .thread-path {
     animation: thread-draw 0.95s cubic-bezier(0.65, 0, 0.2, 1) both;
-    animation-delay: var(--at, 0s);
-  }
-  .thread-animate .thread-end {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: thread-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
-    animation-delay: calc(var(--at, 0s) + 0.85s);
-  }
-  .thread-animate .thread-start {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: thread-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
     animation-delay: var(--at, 0s);
   }
 
@@ -623,6 +659,27 @@ body {
     animation-delay: var(--at, 0s);
   }
 
+  /* A chatbot blinks when you point at it, and when it has just been given a face. */
+  @keyframes blink {
+    50% {
+      transform: scaleY(0.08);
+    }
+  }
+  .face-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .blink .face-eyes,
+  .group:hover .face-eyes,
+  .group:focus-visible .face-eyes {
+    animation: blink 0.28s ease-in-out;
+  }
+
+  /* ... and while it looks for an answer. */
+  .thinking .face-eyes {
+    animation: blink 0.9s ease-in-out infinite;
+  }
+
   @keyframes wisp-pulse {
     0%,
     100% {
@@ -649,6 +706,7 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
   html {

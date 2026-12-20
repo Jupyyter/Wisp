@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Choose a new password" };
 export default function ResetPasswordPage() {
   return (
     <>
-      <h1 className="title text-[1.75rem] text-fg">Choose a new password</h1>
-      <p className="mb-7 mt-2 text-[15px] leading-relaxed text-fg-3">You&apos;ll be signed out on all devices and can sign in with the new password.</p>
+      <h1 className="title text-[2rem] text-fg">Choose a new password</h1>
+      <p className="mb-7 mt-2.5 text-base leading-relaxed text-fg-2">You&apos;ll be signed out on all devices and can sign in with the new password.</p>
       <ResetPasswordForm />
     </>
   );

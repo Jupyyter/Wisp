@@ -22,16 +22,15 @@ export async function POST(req: Request) {
     visitorId?: string | null;
   } | null;
   if (!body?.message) {
-    return withCors(Response.json({ error: "message is required" }, { status: 400 }), corsHeaders(origin, ctx.bot));
+    return withCors(Response.json({ error: "message is required" }, { status: 400 }), corsHeaders(origin, ctx.chatbot));
   }
 
   const res = await handleChat({
-    bot: ctx.bot,
-    workspaceId: ctx.workspaceId,
+    chatbot: ctx.chatbot,
     channel: ctx.via === "api-key" ? "api" : "widget",
     conversationId: body.conversationId ?? null,
     visitorId: body.visitorId ?? null,
     message: body.message,
   });
-  return withCors(res, corsHeaders(origin, ctx.bot));
+  return withCors(res, corsHeaders(origin, ctx.chatbot));
 }

@@ -13,15 +13,15 @@ export type RetrievedChunk = {
 };
 
 /**
- * Vector search over a workspace's chunks.
+ * Vector search over a chatbot's chunks.
  * Returns the top-k chunks ordered by cosine similarity (1 = identical).
  *
- * The workspace filter is part of the SQL so tenants can never see each
+ * The chatbot filter is part of the SQL so tenants can never see each
  * other's data; pgvector (0.8+) uses iterative HNSW scans to satisfy filtered
  * queries efficiently.
  */
 export async function retrieve(
-  workspaceId: string,
+  chatbotId: string,
   query: string,
   k = 6,
   minScore = 0.05,
@@ -42,7 +42,7 @@ export async function retrieve(
     .innerJoin(schema.sources, eq(schema.sources.id, schema.chunks.sourceId))
     .where(
       and(
-        eq(schema.chunks.workspaceId, workspaceId),
+        eq(schema.chunks.chatbotId, chatbotId),
         // Never compare vectors from different embedding models: sources indexed
         // under another configuration are ignored until they are re-indexed.
         or(isNull(schema.sources.embeddingSpace), eq(schema.sources.embeddingSpace, env.embeddingSpace)),

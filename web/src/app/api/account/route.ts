@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
-import { accountUsage, billingMode, getBillingAccount, isStripeTestMode, refreshSubscription, savedCard, usageByProject } from "@/lib/billing";
+import { accountUsage, billingMode, getBillingAccount, isStripeTestMode, refreshSubscription, savedCard, usageByChatbot } from "@/lib/billing";
 import { db, schema } from "@/lib/db";
 import { toPlanId } from "@/lib/plans";
 import { getSession } from "@/lib/session";
 
 /**
  * GET /api/account — what the account popup shows: the profile, the plan and
- * its billing state, and what the account's projects use. Loaded when the
+ * its billing state, and what the account's chatbots use. Loaded when the
  * popup opens, so nothing of this is fetched on ordinary page loads.
  */
 export async function GET() {
@@ -16,13 +16,13 @@ export async function GET() {
 
   // Without a webhook (running locally) Stripe is asked directly, at most every few seconds.
   const account = await refreshSubscription(await getBillingAccount(user.id));
-  const [credentials, usage, projects, card] = await Promise.all([
+  const [credentials, usage, chatbots, card] = await Promise.all([
     db
       .select({ providerId: schema.account.providerId, password: schema.account.password })
       .from(schema.account)
       .where(eq(schema.account.userId, user.id)),
     accountUsage(user.id),
-    usageByProject(user.id),
+    usageByChatbot(user.id),
     savedCard(account),
   ]);
   const plan = toPlanId(account.plan);
@@ -48,7 +48,7 @@ export async function GET() {
         card: card ? { brand: card.brand, last4: card.last4, expMonth: card.expMonth, expYear: card.expYear } : null,
       },
       usage,
-      projects,
+      chatbots,
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

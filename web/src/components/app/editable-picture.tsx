@@ -30,7 +30,7 @@ async function squarePicture(file: File): Promise<Blob> {
 /**
  * A picture that is changed by clicking it, the way chat apps do it: a pencil
  * appears in its middle on hover, and a click offers "Change …" (pick a file)
- * and "Remove …". Used for the profile picture and for a project's picture.
+ * and "Remove …". Used for the profile picture and for a chatbot's picture.
  * With `disabled` it is just the picture.
  */
 export function EditablePicture({
@@ -43,17 +43,17 @@ export function EditablePicture({
   disabled = false,
   children,
 }: {
-  /** "profile picture", "project picture" — for the menu and messages. */
+  /** "profile picture", "picture" — for the menu and messages. */
   noun: string;
   hasImage: boolean;
-  /** The picture's outline, so the hover layer and focus ring fit it. */
+  /** The picture's outline: people are round, chatbots rounded squares (see ChatbotPicture). */
   shape?: "circle" | "rounded";
   upload: (formData: FormData) => Promise<ActionResult<{ image: string }>>;
   remove: () => Promise<ActionResult>;
   /** The new picture after a change (null once removed). */
   onChanged: (image: string | null) => void;
   disabled?: boolean;
-  /** The picture itself: an avatar or a project tile. */
+  /** The picture itself: an <Avatar> or a <ChatbotPicture>. */
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -62,7 +62,8 @@ export function EditablePicture({
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss(open, close);
   const menuId = useId();
-  const radius = shape === "circle" ? "rounded-full" : "rounded-[0.85rem]";
+  const radius = shape === "circle" ? "rounded-full" : "rounded-[28%]";
+  const active = busy || open;
   const Noun = noun.charAt(0).toUpperCase() + noun.slice(1);
 
   if (disabled) return <>{children}</>;
@@ -99,7 +100,7 @@ export function EditablePicture({
   }
 
   const item =
-    "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg disabled:pointer-events-none disabled:opacity-45";
+    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] text-fg transition-colors hover:bg-brand-soft hover:text-brand-text disabled:pointer-events-none disabled:opacity-45";
 
   return (
     <div ref={ref} className="relative shrink-0">
@@ -113,21 +114,30 @@ export function EditablePicture({
         aria-label={`Change or remove the ${noun}`}
         className={cn("group relative block cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring", radius)}
       >
-        {children}
+        {/* The picture itself darkens. A dark layer on top would have edges of its own, and the picture would show around them.
+            The grey behind it is for pictures with transparent parts, so the white pencil always has something dark under it. */}
+        <span
+          className={cn(
+            "block transition-[filter]",
+            radius,
+            active ? "bg-[#999] brightness-[0.4]" : "group-hover:bg-[#999] group-hover:brightness-[0.4] group-focus-visible:bg-[#999] group-focus-visible:brightness-[0.4]",
+          )}
+        >
+          {children}
+        </span>
         <span
           aria-hidden
           className={cn(
-            "absolute inset-0 flex items-center justify-center bg-overlay text-white transition-opacity",
-            radius,
-            busy || open ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+            "absolute inset-0 flex items-center justify-center text-white transition-opacity",
+            active ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
           )}
         >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <Pencil className="size-4" strokeWidth={2} />}
+          {busy ? <Loader2 className="size-5 animate-spin" /> : <Pencil className="size-5" strokeWidth={2.25} />}
         </span>
       </button>
 
       {open && (
-        <div id={menuId} role="menu" className="on-stage absolute left-0 top-full z-30 mt-2 w-60 animate-fade-in rounded-2xl border border-line bg-surface p-1.5 text-fg shadow-pop">
+        <div id={menuId} role="menu" className="popup on-stage absolute left-0 top-full z-30 mt-2 w-64 animate-fade-in rounded-3xl bg-bg p-2 text-fg shadow-pop">
           <button
             type="button"
             role="menuitem"
@@ -137,10 +147,10 @@ export function EditablePicture({
               fileRef.current?.click();
             }}
           >
-            <ImageUp className="size-4 text-fg-4" strokeWidth={1.75} /> Change {noun}
+            <ImageUp className="size-[18px]" strokeWidth={2} /> Change {noun}
           </button>
-          <button type="button" role="menuitem" className={cn(item, "hover:text-danger-text")} onClick={clear} disabled={!hasImage}>
-            <Trash2 className="size-4 text-fg-4" strokeWidth={1.75} /> Remove {noun}
+          <button type="button" role="menuitem" className={cn(item, "hover:bg-danger-soft hover:text-danger-text")} onClick={clear} disabled={!hasImage}>
+            <Trash2 className="size-[18px]" strokeWidth={2} /> Remove {noun}
           </button>
         </div>
       )}

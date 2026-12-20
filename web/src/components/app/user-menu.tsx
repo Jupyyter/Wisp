@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronsUpDown, Gauge, LogOut, UserRound } from "lucide-react";
 import { openAccount, type AccountTab } from "@/components/app/account-store";
 import { authClient } from "@/lib/auth-client";
+import { colourOf } from "@/lib/hue";
 import { reloadTo } from "@/lib/navigation";
 import { PLAN_CATALOG, type PlanId } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 /**
  * A person's picture (uploaded, or from Google or GitHub) or, without one,
- * their initial in a ring. Sized by the caller; on the frame by default.
+ * their initial on a solid disc: in a colour of their own with a `seed`, such
+ * as their email. Sized by the caller.
  */
-export function Avatar({ name, image, className }: { name: string; image?: string | null; className?: string }) {
+export function Avatar({ name, image, seed, className }: { name: string; image?: string | null; seed?: string; className?: string }) {
   if (image) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- avatars come from this server and from provider hosts; no need for next/image here
@@ -21,10 +23,9 @@ export function Avatar({ name, image, className }: { name: string; image?: strin
   }
   return (
     <span
-      className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-frame-accent text-sm font-[650] text-frame-fg",
-        className,
-      )}
+      aria-hidden
+      className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-[650]", seed ? "text-white" : "bg-brand text-brand-fg", className)}
+      style={seed ? { background: colourOf(seed) } : undefined}
     >
       {Array.from(name.trim())[0]?.toUpperCase() ?? "?"}
     </span>
@@ -51,24 +52,24 @@ export function useDismiss(open: boolean, close: () => void) {
 }
 
 /**
- * The person's own menu, on the night frame: the account popup (Profile,
- * Billing and Usage live there) and signing out. Everything about a project
- * lives in the navigation, not here.
- *   variant="rail"  full row at the foot of the rail (name and plan); the menu opens upwards
- *   variant="bar"   avatar only, in a top bar; the menu opens downwards
+ * The person's own menu: the account popup (Profile, Billing and Usage live
+ * there) and signing out. Everything about a chatbot lives in the navigation,
+ * not here.
+ *   variant="panel"  full row at the foot of the menu (name and plan); opens upwards
+ *   variant="round"  the picture only, at the top of a phone's screen; opens downwards
  */
 export function UserMenu({
   name,
   email,
   image,
   plan,
-  variant = "rail",
+  variant = "panel",
 }: {
   name: string;
   email: string;
   image?: string | null;
   plan: PlanId;
-  variant?: "rail" | "bar";
+  variant?: "panel" | "round";
 }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -88,30 +89,30 @@ export function UserMenu({
     openAccount(tab);
   }
 
-  const item = "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg";
+  const item = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] text-fg transition-colors hover:bg-brand-soft hover:text-brand-text";
 
   return (
-    <div ref={ref} className={cn("relative", variant === "rail" && "min-w-0 flex-1")}>
+    <div ref={ref} className={cn("relative", variant === "panel" && "min-w-0 flex-1")}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Your account menu"
         className={cn(
-          "flex items-center rounded-full transition-colors hover:bg-frame-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
-          variant === "rail" ? "w-full gap-2.5 py-1.5 pl-1.5 pr-3 text-left" : "p-0",
-          open && "bg-frame-2",
+          "flex items-center transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+          variant === "panel" ? "w-full gap-2.5 rounded-xl p-1.5 pr-2 text-left hover:bg-white/15" : "rounded-full",
+          variant === "panel" && open && "bg-white/15",
         )}
       >
-        <Avatar name={name} image={image} />
-        {variant === "rail" && (
+        <Avatar name={name} image={image} className={variant === "panel" ? "bg-pill text-pill-fg" : undefined} />
+        <span className="sr-only">Your account menu</span>
+        {variant === "panel" && (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-[550] leading-tight text-frame-fg">{name}</span>
-              <span className={cn("mt-0.5 block truncate text-xs leading-tight", plan === "pro" ? "font-[550] text-frame-accent" : "text-frame-fg-3")}>{planName}</span>
+              <span className="block truncate text-[15px] font-[600] leading-tight text-frame-fg">{name}</span>
+              <span className="mt-0.5 block truncate text-[13px] leading-tight text-frame-fg-2">{planName}</span>
             </span>
-            <ChevronsUpDown className="size-3.5 shrink-0 text-frame-fg-3" />
+            <ChevronsUpDown className="size-4 shrink-0 text-frame-fg-2" />
           </>
         )}
       </button>
@@ -120,24 +121,24 @@ export function UserMenu({
         <div
           role="menu"
           className={cn(
-            "on-stage absolute z-40 w-60 animate-fade-in rounded-2xl border border-line bg-surface p-1.5 text-fg shadow-pop",
-            variant === "rail" ? "bottom-full left-0 mb-2" : "right-0 top-11",
+            "popup on-stage absolute z-40 w-64 animate-fade-in rounded-3xl bg-bg p-2 text-fg shadow-pop",
+            variant === "panel" ? "bottom-full -left-1.5 mb-4" : "right-0 top-12",
           )}
         >
-          <div className="border-b border-line px-2.5 pb-2.5 pt-2">
-            <div className="truncate text-sm font-[550] text-fg">{name}</div>
-            <div className="truncate text-xs text-fg-3">{email}</div>
+          <div className="border-b border-line px-3 pb-3 pt-2">
+            <div className="truncate text-base font-[640] text-fg">{name}</div>
+            <div className="truncate text-sm text-fg-3">{email}</div>
           </div>
-          <div className="pt-1.5">
+          <div className="pt-2">
             <button type="button" role="menuitem" className={item} onClick={() => show("profile")}>
-              <UserRound className="size-4 text-fg-4" strokeWidth={1.75} /> Your account
+              <UserRound className="size-[18px]" strokeWidth={2} /> Your account
             </button>
             <button type="button" role="menuitem" className={item} onClick={() => show("usage")}>
-              <Gauge className="size-4 text-fg-4" strokeWidth={1.75} /> Usage
-              <span className="ml-auto text-xs text-fg-4">{PLAN_CATALOG[plan].name}</span>
+              <Gauge className="size-[18px]" strokeWidth={2} /> Usage
+              <span className="ml-auto text-sm text-fg-3">{PLAN_CATALOG[plan].name}</span>
             </button>
             <button type="button" role="menuitem" className={item} onClick={signOut} disabled={leaving}>
-              <LogOut className="size-4 text-fg-4" strokeWidth={1.75} /> {leaving ? "Signing out…" : "Sign out"}
+              <LogOut className="size-[18px]" strokeWidth={2} /> {leaving ? "Signing out…" : "Sign out"}
             </button>
           </div>
         </div>

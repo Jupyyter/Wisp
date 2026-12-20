@@ -109,7 +109,7 @@ export function highlight(code: string, language: CodeLanguage): React.ReactNode
 }
 
 /**
- * Code panel: night in both themes, with a header holding the language label
+ * Code panel, with a header holding the language label
  * and a copy button (never over the code). Long lines wrap instead of
  * scrolling sideways.
  */
@@ -128,13 +128,13 @@ export function CodeBlock({
 }) {
   return (
     <figure className={cn("on-frame overflow-hidden rounded-2xl bg-code text-code-fg", className)}>
-      <figcaption className="flex h-10 items-center justify-between gap-3 border-b border-code-line bg-code-head pl-4 pr-1.5">
-        <span className="truncate text-xs font-[550] text-code-muted">{title ?? LABELS[language]}</span>
+      <figcaption className="flex h-11 items-center justify-between gap-3 border-b border-code-line bg-code-head pl-5 pr-2">
+        <span className="truncate text-[13px] font-[560] text-code-muted">{title ?? LABELS[language]}</span>
         <CopyButton value={code} tone="code" />
       </figcaption>
       <pre
         className={cn(
-          "px-4 py-3.5 font-mono text-[12.5px] leading-6 text-code-fg",
+          "px-5 py-4 font-mono text-sm leading-6 text-code-fg",
           wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "overflow-x-auto whitespace-pre",
         )}
       >

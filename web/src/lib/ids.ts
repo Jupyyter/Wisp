@@ -9,7 +9,7 @@ function randomString(length: number) {
   return out;
 }
 
-/** Public bot key, safe to embed in HTML: `wsp_pk_...` */
+/** Public key of a chatbot, safe to embed in HTML: `wsp_pk_...` */
 export function generatePublicKey() {
   return `wsp_pk_${randomString(24)}`;
 }
@@ -25,7 +25,7 @@ export function generateInviteToken() {
   return randomString(28);
 }
 
-/** Short random suffix for project slugs that are already taken. */
+/** Short random suffix for chatbot addresses that are already taken. */
 export function randomSuffix(length = 4) {
   return randomString(length);
 }

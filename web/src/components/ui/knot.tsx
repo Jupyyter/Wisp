@@ -1,20 +1,16 @@
 import { cn } from "@/lib/utils";
 
-type Tone = "brand" | "human" | "neutral" | "ok" | "frame";
+type Tone = "brand" | "human" | "neutral";
 
 const ring: Record<Tone, string> = {
   brand: "border-brand text-brand-text",
   human: "border-human text-human-text",
-  neutral: "border-line-strong text-fg-3",
-  ok: "border-ok text-ok-text",
-  frame: "border-frame-accent text-frame-accent",
+  neutral: "border-field text-fg-2",
 };
 const solid: Record<Tone, string> = {
   brand: "border-brand bg-brand text-brand-fg",
   human: "border-human bg-human text-human-fg",
   neutral: "border-fg-4 bg-fg-4 text-surface",
-  ok: "border-ok bg-ok text-white",
-  frame: "border-frame-accent bg-frame-accent text-frame",
 };
 
 /**
@@ -32,7 +28,7 @@ export function Knot({
   return (
     <span
       className={cn(
-        "inline-grid size-[1.375rem] shrink-0 place-items-center rounded-full border-[1.5px] text-[11px] font-[650] leading-none tabular-nums",
+        "inline-grid size-[1.375rem] shrink-0 place-items-center rounded-full border-2 text-[11px] font-[700] leading-none tabular-nums",
         filled ? solid[tone] : ring[tone],
         className,
       )}

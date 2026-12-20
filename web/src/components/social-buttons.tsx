@@ -86,12 +86,12 @@ export function SocialButtons({ providers, callbackURL, newUserCallbackURL, erro
             disabled={disabled || pending !== null}
             className={buttonClass({ variant: "outline", className: "w-full" })}
           >
-            {pending === provider ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <SocialIcon provider={provider} className="size-4" />}
+            {pending === provider ? <Loader2 className="size-[18px] animate-spin" aria-hidden /> : <SocialIcon provider={provider} className="size-[18px]" />}
             {providers.length > 1 ? SOCIAL_LABEL[provider] : `Continue with ${SOCIAL_LABEL[provider]}`}
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-3 text-xs text-fg-4" role="separator">
+      <div className="flex items-center gap-3 text-sm text-fg-3" role="separator">
         <span className="h-px flex-1 bg-line" />
         or continue with email
         <span className="h-px flex-1 bg-line" />

@@ -133,15 +133,15 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       {joining && (
-        <Notice tone="info" className="text-[13px]">
+        <Notice tone="info">
           {mode === "signup"
-            ? "Create your account, confirm your email, and you'll be taken back to your invite to join the project."
-            : "Sign in and you'll be taken back to your invite to join the project."}
+            ? "Create your account, confirm your email, and you'll be taken back to your invite."
+            : "Sign in and you'll be taken back to your invite."}
         </Notice>
       )}
       {!joining && mode === "signup" && plan === "pro" && (
-        <Notice tone="info" className="text-[13px]">
-          You picked <strong>Pro</strong>. Create your account first — you&apos;ll confirm the plan right after.
+        <Notice tone="info">
+          You picked <strong>Pro</strong>. Create your account first, then confirm the plan.
         </Notice>
       )}
       <SocialButtons
@@ -166,7 +166,7 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
         hint={mode === "signup" ? "At least 8 characters." : undefined}
         action={
           mode === "login" ? (
-            <Link href="/forgot-password" className="text-[13px] font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
+            <Link href="/forgot-password" className="text-sm font-[600] text-brand-text underline decoration-brand-line decoration-2 underline-offset-4 hover:decoration-brand-text">
               Forgot password?
             </Link>
           ) : undefined
@@ -194,18 +194,18 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
       <Button type="submit" size="lg" className="w-full" loading={loading}>
         {mode === "signup" ? "Create account" : "Sign in"}
       </Button>
-      <p className="text-center text-sm text-fg-3">
+      <p className="text-center text-[15px] text-fg-3">
         {mode === "signup" ? (
           <>
             Already have an account?{" "}
-            <Link href={nextParam ? `/login?next=${encodeURIComponent(nextParam)}` : "/login"} className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
+            <Link href={nextParam ? `/login?next=${encodeURIComponent(nextParam)}` : "/login"} className="font-[600] text-brand-text underline decoration-brand-line decoration-2 underline-offset-4 hover:decoration-brand-text">
               Sign in
             </Link>
           </>
         ) : (
           <>
             New to Wisp?{" "}
-            <Link href={nextParam ? `/signup?next=${encodeURIComponent(nextParam)}` : "/signup"} className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
+            <Link href={nextParam ? `/signup?next=${encodeURIComponent(nextParam)}` : "/signup"} className="font-[600] text-brand-text underline decoration-brand-line decoration-2 underline-offset-4 hover:decoration-brand-text">
               Create an account
             </Link>
           </>
@@ -238,22 +238,22 @@ function CheckInbox({ email, callbackURL, joining, onBack }: { email: string; ca
 
   return (
     <div className="space-y-5" role="status">
-      <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand-text">
-        <MailCheck className="size-5" strokeWidth={1.75} />
+      <span className="flex size-16 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-soft">
+        <MailCheck className="size-8" strokeWidth={2} />
       </span>
       <div>
-        <h2 className="text-lg font-[600] text-fg">Check your inbox</h2>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-fg-3">
+        <h2 className="title text-xl text-fg">Check your inbox</h2>
+        <p className="mt-2 text-base leading-relaxed text-fg-2">
           We sent a confirmation link to <strong className="font-[600] text-fg">{email}</strong>. Open it to finish creating your account
-          {joining ? " and join the project" : ""}; it works for 24 hours.
+          {joining ? " and accept your invite" : ""}; it works for 24 hours.
         </p>
       </div>
-      <p className="text-sm leading-relaxed text-fg-3">Nothing there after a minute? Look in spam, or send it again.</p>
+      <p className="text-[15px] leading-relaxed text-fg-3">Nothing there after a minute? Look in spam, or send it again.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={resend} loading={sending} disabled={resent}>
           {resent ? "Sent" : "Send it again"}
         </Button>
-        <button type="button" onClick={onBack} className="text-sm font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
+        <button type="button" onClick={onBack} className="text-[15px] font-[600] text-brand-text underline decoration-brand-line decoration-2 underline-offset-4 hover:decoration-brand-text">
           Use a different email
         </button>
       </div>

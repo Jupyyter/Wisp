@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Moon, Sun } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Moon, Sun } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { THEME_KEY } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -14,20 +14,37 @@ function readTheme(): Theme {
   return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
 }
 
+/** Switches the page in a single frame: without this, everything that has a colour transition would fade in behind the rest. */
+function applyTheme(theme: Theme) {
+  const root = document.documentElement;
+  root.setAttribute("data-theme-switching", "");
+  root.setAttribute("data-theme", theme);
+  void root.offsetHeight; // the new colours are computed while transitions are off
+  colourBrowserBar();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute("data-theme-switching")));
+}
+
+/** On phones the browser's own bar follows the chosen theme too, not the device's. */
+function colourBrowserBar() {
+  const room = getComputedStyle(document.body).backgroundColor;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", room));
+}
+
 export function setTheme(theme: Theme) {
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {}
-  document.documentElement.setAttribute("data-theme", theme);
+  applyTheme(theme);
   for (const l of listeners) l();
 }
 
 function subscribe(cb: () => void) {
+  colourBrowserBar();
   listeners.add(cb);
   // Another tab changed the theme: follow it.
   const onStorage = (e: StorageEvent) => {
     if (e.key === THEME_KEY && (e.newValue === "light" || e.newValue === "dark")) {
-      document.documentElement.setAttribute("data-theme", e.newValue);
+      applyTheme(e.newValue);
       cb();
     }
   };
@@ -38,93 +55,30 @@ function subscribe(cb: () => void) {
   };
 }
 
-const OPTIONS: { id: Theme; label: string; icon: typeof Sun }[] = [
-  { id: "light", label: "Light", icon: Sun },
-  { id: "dark", label: "Dark", icon: Moon },
-];
-
 /**
- * Theme menu (light / dark).
- *   tone       "frame" when the button sits on the night frame
- *   placement  where the menu opens: below (default) or above the button
- *   align      which edge of the button the menu lines up with
+ * The sun / moon button: one click switches between light and dark.
+ * Both icons are in the page and CSS shows the one for the current theme, so
+ * the right one is there from the first paint.
+ *   tone  "frame" when the button sits on a painted panel
  */
-export function ThemeToggle({
-  className,
-  tone = "stage",
-  placement = "down",
-  align = "right",
-}: {
-  className?: string;
-  tone?: "stage" | "frame";
-  placement?: "down" | "up";
-  align?: "right" | "left";
-}) {
-  const pref = useSyncExternalStore(subscribe, readTheme, () => "light" as Theme);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  const Current = pref === "dark" ? Moon : Sun;
-
+export function ThemeToggle({ className, tone = "stage" }: { className?: string; tone?: "stage" | "frame" }) {
+  const theme = useSyncExternalStore(subscribe, readTheme, () => "light" as Theme);
+  const label = theme === "dark" ? "Switch to the light theme" : "Switch to the dark theme";
   return (
-    <div ref={ref} className={cn("relative", className)}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Change theme"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={cn(
-          "flex size-9 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
-          tone === "frame" ? "text-frame-fg-2 hover:bg-frame-2 hover:text-frame-fg" : "text-fg-3 hover:bg-surface-2 hover:text-fg",
-        )}
-      >
-        <Current className="size-[18px]" strokeWidth={1.75} />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className={cn(
-            "on-stage absolute z-40 w-40 animate-fade-in rounded-2xl border border-line bg-surface p-1.5 text-fg shadow-pop",
-            placement === "up" ? "bottom-11" : "top-11",
-            align === "left" ? "left-0" : "right-0",
-          )}
-        >
-          {OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              role="menuitemradio"
-              aria-checked={pref === o.id}
-              onClick={() => {
-                setTheme(o.id);
-                setOpen(false);
-              }}
-              className={cn(
-                "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition-colors",
-                pref === o.id ? "bg-brand-soft font-[550] text-brand-text" : "text-fg-2 hover:bg-surface-2 hover:text-fg",
-              )}
-            >
-              <o.icon className="size-4" strokeWidth={1.75} />
-              {o.label}
-              {pref === o.id && <Check className="ml-auto size-3.5" />}
-            </button>
-          ))}
-        </div>
+    <button
+      type="button"
+      // Read at the moment of the click, so it can't act on a stale render.
+      onClick={() => setTheme(readTheme() === "dark" ? "light" : "dark")}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+        tone === "frame" ? "text-frame-fg-2 hover:bg-white/15 hover:text-frame-fg" : "text-fg-2 hover:bg-surface-3 hover:text-fg",
+        className,
       )}
-    </div>
+    >
+      <Sun className="size-5 dark:hidden" strokeWidth={2} aria-hidden />
+      <Moon className="hidden size-5 dark:block" strokeWidth={2} aria-hidden />
+    </button>
   );
 }

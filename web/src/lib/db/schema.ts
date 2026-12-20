@@ -79,28 +79,47 @@ export const verification = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
-/* Projects (multi-tenancy)                                            */
+/* Chatbots (multi-tenancy)                                            */
 /*                                                                     */
-/* A project is called a "workspace" in the database: every table      */
-/* keeps its workspace_id column. In the interface it is a project.    */
-/* An account can own and join any number of them.                    */
+/* Everything hangs off a chatbot: its sources, conversations, API     */
+/* keys, managers and invite links all carry its id. An account can    */
+/* own chatbots and help manage other people's.                        */
 /* ------------------------------------------------------------------ */
 
-export const workspaces = pgTable("workspaces", {
+export const chatbots = pgTable("chatbots", {
   id: uuid("id").primaryKey().defaultRandom(),
+  /** What it is called, in the dashboard and in the chat its visitors see. */
   name: text("name").notNull(),
+  /** Its address in the dashboard: /app/<slug>. It stays the same when the chatbot is renamed. */
   slug: text("slug").notNull().unique(),
-  /** The project's picture (/api/avatars/…), or null for its initial on the accent colour. */
+  /** Its picture (/api/avatars/…), or null for its drawn face. */
   image: text("image"),
+  /** Which face it is drawn with while it has no picture (see lib/faces.ts). */
+  face: integer("face").notNull().default(0),
+  /** Public identifier embedded in the widget snippet (safe to expose). */
+  publicKey: text("public_key").notNull().unique(),
+  greeting: text("greeting")
+    .notNull()
+    .default("Hi! Ask me anything about our product."),
+  systemPrompt: text("system_prompt")
+    .notNull()
+    .default(
+      "You are a friendly, concise support assistant. Answer only from the provided context. If the context does not contain the answer, say you don't know and offer to connect the user with a human.",
+    ),
+  accentColor: text("accent_color").notNull().default("#2340e6"),
+  /** Comma-separated list of origins allowed to embed the widget; empty = any. */
+  allowedOrigins: text("allowed_origins").notNull().default(""),
+  handoffEnabled: boolean("handoff_enabled").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 /* ------------------------------------------------------------------ */
 /* Billing (per account)                                               */
 /*                                                                     */
-/* A plan belongs to a person, not to a project. Everything a project  */
-/* uses (messages, sources, team members) counts against the plan of   */
-/* the project's owner. No row = the Free plan.                        */
+/* A plan belongs to a person, not to a chatbot. Everything a chatbot  */
+/* uses (messages, sources, managers) counts against the plan of its   */
+/* owner. No row = the Free plan.                                      */
 /* ------------------------------------------------------------------ */
 
 export const billingAccounts = pgTable("billing_accounts", {
@@ -119,34 +138,35 @@ export const billingAccounts = pgTable("billing_accounts", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const memberships = pgTable(
-  "memberships",
+/** Who can open a chatbot, and what they may do there. Exactly one of them is its owner. */
+export const managers = pgTable(
+  "managers",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    workspaceId: uuid("workspace_id")
+    chatbotId: uuid("chatbot_id")
       .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
+      .references(() => chatbots.id, { onDelete: "cascade" }),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull().default("owner"), // owner | admin | agent (see lib/permissions.ts)
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("memberships_ws_user_idx").on(t.workspaceId, t.userId), index("memberships_user_idx").on(t.userId)],
+  (t) => [uniqueIndex("managers_chatbot_user_idx").on(t.chatbotId, t.userId), index("managers_user_idx").on(t.userId)],
 );
 
 /**
- * Invite links. Anyone holding the link can join the project with the given
- * role until it expires, runs out of uses or is revoked. The token is kept in
- * plain text so the people who manage the project can copy the link again.
+ * Invite links. Anyone holding the link becomes a manager of the chatbot with
+ * the given role until it expires, runs out of uses or is revoked. The token
+ * is kept in plain text so the link can be copied again.
  */
 export const invites = pgTable(
   "invites",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    workspaceId: uuid("workspace_id")
+    chatbotId: uuid("chatbot_id")
       .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
+      .references(() => chatbots.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
     role: text("role").notNull().default("agent"), // admin | agent
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
@@ -157,37 +177,8 @@ export const invites = pgTable(
     revokedAt: timestamp("revoked_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("invites_workspace_idx").on(t.workspaceId)],
+  (t) => [index("invites_chatbot_idx").on(t.chatbotId)],
 );
-
-/* ------------------------------------------------------------------ */
-/* Bot configuration (one assistant per project)                       */
-/* ------------------------------------------------------------------ */
-
-export const bots = pgTable("bots", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  workspaceId: uuid("workspace_id")
-    .notNull()
-    .unique()
-    .references(() => workspaces.id, { onDelete: "cascade" }),
-  /** Public identifier embedded in the widget snippet (safe to expose). */
-  publicKey: text("public_key").notNull().unique(),
-  name: text("name").notNull().default("Assistant"),
-  greeting: text("greeting")
-    .notNull()
-    .default("Hi! Ask me anything about our product."),
-  systemPrompt: text("system_prompt")
-    .notNull()
-    .default(
-      "You are a friendly, concise support assistant. Answer only from the provided context. If the context does not contain the answer, say you don't know and offer to connect the user with a human.",
-    ),
-  accentColor: text("accent_color").notNull().default("#6d5dfc"),
-  /** Comma-separated list of origins allowed to embed the widget; empty = any. */
-  allowedOrigins: text("allowed_origins").notNull().default(""),
-  handoffEnabled: boolean("handoff_enabled").notNull().default(true),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
 
 /* ------------------------------------------------------------------ */
 /* Knowledge base                                                      */
@@ -197,9 +188,9 @@ export const sources = pgTable(
   "sources",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    workspaceId: uuid("workspace_id")
+    chatbotId: uuid("chatbot_id")
       .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
+      .references(() => chatbots.id, { onDelete: "cascade" }),
     type: text("type").notNull(), // pdf | url | text
     name: text("name").notNull(),
     url: text("url"),
@@ -220,7 +211,7 @@ export const sources = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("sources_workspace_idx").on(t.workspaceId)],
+  (t) => [index("sources_chatbot_idx").on(t.chatbotId)],
 );
 
 export const ingestJobs = pgTable(
@@ -230,9 +221,9 @@ export const ingestJobs = pgTable(
     sourceId: uuid("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    workspaceId: uuid("workspace_id")
+    chatbotId: uuid("chatbot_id")
       .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
+      .references(() => chatbots.id, { onDelete: "cascade" }),
     status: text("status").notNull().default("queued"), // queued | leased | done | failed
     attempts: integer("attempts").notNull().default(0),
     maxAttempts: integer("max_attempts").notNull().default(3),
@@ -252,9 +243,9 @@ export const chunks = pgTable(
     sourceId: uuid("source_id")
       .notNull()
       .references(() => sources.id, { onDelete: "cascade" }),
-    workspaceId: uuid("workspace_id")
+    chatbotId: uuid("chatbot_id")
       .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
+      .references(() => chatbots.id, { onDelete: "cascade" }),
     idx: integer("idx").notNull(),
     content: text("content").notNull(),
     tokenCount: integer("token_count").notNull().default(0),
@@ -263,7 +254,7 @@ export const chunks = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [
-    index("chunks_workspace_idx").on(t.workspaceId),
+    index("chunks_chatbot_idx").on(t.chatbotId),
     index("chunks_source_idx").on(t.sourceId),
     index("chunks_embedding_hnsw_idx").using(
       "hnsw",
@@ -289,9 +280,9 @@ export const conversations = pgTable(
   "conversations",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    workspaceId: uuid("workspace_id")
+    chatbotId: uuid("chatbot_id")
       .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
+      .references(() => chatbots.id, { onDelete: "cascade" }),
     channel: text("channel").notNull().default("widget"), // widget | playground | api
     /** Anonymous visitor id generated by the widget. */
     visitorId: text("visitor_id"),
@@ -303,7 +294,7 @@ export const conversations = pgTable(
     lastMessageAt: timestamp("last_message_at").notNull().defaultNow(),
   },
   (t) => [
-    index("conversations_workspace_idx").on(t.workspaceId, t.lastMessageAt),
+    index("conversations_chatbot_idx").on(t.chatbotId, t.lastMessageAt),
     index("conversations_visitor_idx").on(t.visitorId),
   ],
 );
@@ -334,9 +325,9 @@ export const apiKeys = pgTable(
   "api_keys",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    workspaceId: uuid("workspace_id")
+    chatbotId: uuid("chatbot_id")
       .notNull()
-      .references(() => workspaces.id, { onDelete: "cascade" }),
+      .references(() => chatbots.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     /** First characters of the key, shown in the UI. */
     prefix: text("prefix").notNull(),
@@ -345,38 +336,31 @@ export const apiKeys = pgTable(
     lastUsedAt: timestamp("last_used_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("api_keys_workspace_idx").on(t.workspaceId)],
+  (t) => [index("api_keys_chatbot_idx").on(t.chatbotId)],
 );
 
 /* ------------------------------------------------------------------ */
 /* Relations                                                           */
 /* ------------------------------------------------------------------ */
 
-export const workspacesRelations = relations(workspaces, ({ many, one }) => ({
-  memberships: many(memberships),
+export const chatbotsRelations = relations(chatbots, ({ many }) => ({
+  managers: many(managers),
   invites: many(invites),
   sources: many(sources),
-  bot: one(bots, { fields: [workspaces.id], references: [bots.workspaceId] }),
 }));
 
 export const invitesRelations = relations(invites, ({ one }) => ({
-  workspace: one(workspaces, { fields: [invites.workspaceId], references: [workspaces.id] }),
+  chatbot: one(chatbots, { fields: [invites.chatbotId], references: [chatbots.id] }),
   creator: one(user, { fields: [invites.createdBy], references: [user.id] }),
 }));
 
-export const membershipsRelations = relations(memberships, ({ one }) => ({
-  workspace: one(workspaces, {
-    fields: [memberships.workspaceId],
-    references: [workspaces.id],
-  }),
-  user: one(user, { fields: [memberships.userId], references: [user.id] }),
+export const managersRelations = relations(managers, ({ one }) => ({
+  chatbot: one(chatbots, { fields: [managers.chatbotId], references: [chatbots.id] }),
+  user: one(user, { fields: [managers.userId], references: [user.id] }),
 }));
 
 export const sourcesRelations = relations(sources, ({ one, many }) => ({
-  workspace: one(workspaces, {
-    fields: [sources.workspaceId],
-    references: [workspaces.id],
-  }),
+  chatbot: one(chatbots, { fields: [sources.chatbotId], references: [chatbots.id] }),
   chunks: many(chunks),
 }));
 
@@ -395,11 +379,10 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   }),
 }));
 
-export type Workspace = typeof workspaces.$inferSelect;
+export type Chatbot = typeof chatbots.$inferSelect;
 export type BillingAccount = typeof billingAccounts.$inferSelect;
-export type Membership = typeof memberships.$inferSelect;
+export type Manager = typeof managers.$inferSelect;
 export type Invite = typeof invites.$inferSelect;
-export type Bot = typeof bots.$inferSelect;
 export type Source = typeof sources.$inferSelect;
 export type Chunk = typeof chunks.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;

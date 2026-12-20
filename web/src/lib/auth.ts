@@ -164,9 +164,9 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 30, // 30 days
     updateAge: 60 * 60 * 24, // refresh once a day
   },
-  // No project is created at sign-up: someone who arrives through an invite
-  // link joins that project instead, and everyone else names their first
-  // project on /app/new.
+  // No chatbot is created at sign-up: someone who arrives through an invite
+  // link manages that chatbot instead, and everyone else makes their first
+  // one on /app.
   plugins: [nextCookies()],
 });
 

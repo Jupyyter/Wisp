@@ -1,7 +1,7 @@
 The typefaces in this folder are used under the SIL Open Font License, Version 1.1.
 
-  SUSE      suse-latin.woff2, suse-latin-ext.woff2
-            Copyright 2025 The SUSE Project Authors (https://github.com/SUSE/suse-font)
+  Rubik     rubik-latin.woff2, rubik-latin-ext.woff2
+            Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
 
   Literata  literata-latin.woff2, literata-latin-ext.woff2
             Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)

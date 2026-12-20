@@ -1,24 +1,35 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Same name as LAST_PROJECT_COOKIE in lib/projects.ts (that module is server-only, so it isn't imported here). */
-const LAST_PROJECT_COOKIE = "wisp.project";
+/*
+ * Old addresses. Until December 2026 chatbots were inside "projects", which
+ * had a list of their own and a Settings section with these pages in it.
+ */
+const SETTINGS = new Map([["general", "assistant"], ["members", "managers"]]);
+const SECTIONS = new Map([["sources", "knowledge"], ["conversations", "inbox"]]);
 
-/** /app/… pages that are not a project. */
-const ACCOUNT_PAGES = new Set(["new", "projects", "plans"]);
-
-/** Addresses from before projects existed, and where they live now inside a project. */
-const LEGACY: Record<string, string> = {
-  sources: "knowledge",
-  conversations: "inbox",
-  playground: "playground",
-  settings: "settings",
-};
-
-/** Old account pages. They are tabs of the account popup now, opened over the last project. */
-const ACCOUNT_TABS: Record<string, string> = {
-  account: "profile",
-  billing: "billing",
-};
+/** Where an old address leads now; null for one that is still in use. Takes the parts after /app. */
+function moved([first, second, third, ...rest]: string[]): { path: string; params?: Record<string, string> } | null {
+  switch (first) {
+    case "projects":
+      return { path: "/app" };
+    case "new":
+      return { path: "/app", params: { new: "chatbot" } };
+    case "account":
+      return { path: "/app", params: { account: "profile" } };
+    case "billing":
+      return { path: "/app", params: { account: "billing" } };
+    // A page without saying whose: the chatbot opened last (see app/(home)/page.tsx).
+    case "settings":
+      return { path: "/app", params: { to: SETTINGS.get(second) ?? second ?? "assistant" } };
+    case "sources":
+    case "conversations":
+    case "playground":
+      return { path: "/app", params: { to: [SECTIONS.get(first) ?? first, second].filter(Boolean).join("/") } };
+  }
+  if (second !== "settings") return null;
+  if (third === "billing") return { path: `/app/${first}/inbox`, params: { account: "billing" } };
+  return { path: ["/app", first, SETTINGS.get(third) ?? third ?? "assistant", ...rest].join("/") };
+}
 
 /**
  * Runs before every /app page.
@@ -29,9 +40,7 @@ const ACCOUNT_TABS: Record<string, string> = {
  * no longer valid (database reset, expired session) must still be able to
  * reach /login, otherwise /login -> /app -> /login would loop forever.
  *
- * It also remembers the project being opened (so /app can return to it) and
- * forwards old links such as /app/conversations/<id> into the current project,
- * and /app/account or /app/billing to the account popup.
+ * It also forwards old links.
  */
 export function proxy(request: NextRequest) {
   const hasSessionCookie =
@@ -44,25 +53,12 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  const [, , first, ...rest] = pathname.split("/"); // "", "app", first, …
-  if (first && Object.hasOwn(ACCOUNT_TABS, first)) {
-    const url = new URL("/app", request.url);
-    request.nextUrl.searchParams.forEach((value, key) => url.searchParams.set(key, value));
-    url.searchParams.set("account", ACCOUNT_TABS[first]);
-    return NextResponse.redirect(url);
-  }
-  if (first && Object.hasOwn(LEGACY, first)) {
-    const url = new URL("/app", request.url);
-    request.nextUrl.searchParams.forEach((value, key) => url.searchParams.set(key, value));
-    url.searchParams.set("to", [LEGACY[first], ...rest].join("/"));
-    return NextResponse.redirect(url);
-  }
-
-  const response = NextResponse.next();
-  if (first && !ACCOUNT_PAGES.has(first) && request.cookies.get(LAST_PROJECT_COOKIE)?.value !== first) {
-    response.cookies.set(LAST_PROJECT_COOKIE, first, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
-  }
-  return response;
+  const now = moved(pathname.split("/").slice(2).filter(Boolean));
+  if (!now) return NextResponse.next();
+  const url = new URL(now.path, request.url);
+  request.nextUrl.searchParams.forEach((value, key) => url.searchParams.set(key, value));
+  for (const [key, value] of Object.entries(now.params ?? {})) url.searchParams.set(key, value);
+  return NextResponse.redirect(url);
 }
 
 export const config = {

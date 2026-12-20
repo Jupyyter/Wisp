@@ -33,22 +33,16 @@ export function timeAgo(d: Date | string, timeZone?: string) {
   return formatDate(date, timeZone);
 }
 
-/**
- * Text colour that stays legible on a background of `hex` (e.g. a project's
- * accent colour, which its admins choose freely): white on dark colours,
- * ink on light ones.
- */
-export function readableOn(hex: string) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return "#ffffff";
-  const n = parseInt(m[1], 16);
-  const channel = (v: number) => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
-  // Contrast against white vs. against the ink colour (#150f3d, luminance ≈ 0.009).
-  return (1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.059 ? "#ffffff" : "#150f3d");
+/** "12m", "3h", "2d", then "Dec 8": how long ago, short enough for the corner of a list row. */
+export function timeShort(d: Date | string, timeZone?: string) {
+  const date = typeof d === "string" ? new Date(d) : d;
+  const diff = (Date.now() - date.getTime()) / 1000;
+  if (diff < 60) return "now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+  if (diff < 86400 * 7) return `${Math.floor(diff / 86400)}d`;
+  return formatDay(date, timeZone);
 }
 
-export { citedNumbers, renderMarkdownLite } from "./markdown-lite";
+export { readableOn } from "./readable-on";
+export { citedNumbers, quoted, renderMarkdownLite } from "./markdown-lite";

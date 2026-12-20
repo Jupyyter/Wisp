@@ -3,7 +3,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { z } from "zod";
 import { env } from "@/lib/env";
-import type { Bot } from "@/lib/db/schema";
+import type { Chatbot } from "@/lib/db/schema";
 import type { RetrievedChunk } from "./retrieval";
 
 export type ChatEvent =
@@ -18,7 +18,7 @@ export function resolveModelName() {
   return env.chatModel;
 }
 
-function buildSystemPrompt(bot: Bot, context: RetrievedChunk[]) {
+function buildSystemPrompt(chatbot: Chatbot, context: RetrievedChunk[]) {
   const ctx = context.length
     ? context
         .map(
@@ -28,13 +28,13 @@ function buildSystemPrompt(bot: Bot, context: RetrievedChunk[]) {
         .join("\n\n")
     : "(no relevant documents were found)";
 
-  return `${bot.systemPrompt}
+  return `${chatbot.systemPrompt}
 
 Rules:
 - Use ONLY the context below. If it does not answer the question, say so plainly.
 - Cite the sources you used by their number in square brackets, e.g. [1].
 - Keep answers short and formatted with plain text or simple markdown.
-${bot.handoffEnabled ? "- If the user explicitly asks for a human/agent/person, or you cannot help, call the request_human tool." : ""}
+${chatbot.handoffEnabled ? "- If the user explicitly asks for a human/agent/person, or you cannot help, call the request_human tool." : ""}
 
 Context:
 ${ctx}`;
@@ -45,7 +45,7 @@ ${ctx}`;
  * event vocabulary that both the dashboard and the widget understand.
  */
 export async function* streamAnswer(args: {
-  bot: Bot;
+  chatbot: Chatbot;
   history: HistoryMessage[];
   question: string;
   context: RetrievedChunk[];
@@ -71,9 +71,9 @@ export async function* streamAnswer(args: {
 
   const result = streamText({
     model,
-    system: buildSystemPrompt(args.bot, args.context),
+    system: buildSystemPrompt(args.chatbot, args.context),
     messages,
-    tools: args.bot.handoffEnabled
+    tools: args.chatbot.handoffEnabled
       ? {
           request_human: tool({
             description:
@@ -170,17 +170,17 @@ function tokenizeWords(text: string) {
 }
 
 async function* mockAnswer(args: {
-  bot: Bot;
+  chatbot: Chatbot;
   question: string;
   context: RetrievedChunk[];
 }): AsyncGenerator<ChatEvent> {
   const q = args.question.toLowerCase();
-  const wantsHuman = args.bot.handoffEnabled && HANDOFF_WORDS.some((w) => q.includes(w));
+  const wantsHuman = args.chatbot.handoffEnabled && HANDOFF_WORDS.some((w) => q.includes(w));
   const relevant = args.context.filter((c) => c.score >= MOCK_MIN_SCORE);
 
   let text: string;
   if (wantsHuman) {
-    text = "Of course — I'm connecting you with a member of the team now. They will reply right here in this chat.";
+    text = "Of course. I'm connecting you with a member of the team now. They will reply right here in this chat.";
   } else if (relevant.length === 0) {
     text =
       "I couldn't find anything about that in the knowledge base. Try rephrasing, or ask to talk to a human and the team will follow up.";
@@ -188,7 +188,7 @@ async function* mockAnswer(args: {
     const best = relevant[0];
     const answer = extractiveAnswer(args.question, best.content);
     const more = relevant.length > 1 ? ` Related details are in [2]${relevant.length > 2 ? " and [3]" : ""}.` : "";
-    text = `${answer} [1]${more}\n\n(Mock answer from ${best.sourceName}${best.page ? `, page ${best.page}` : ""} — set \`AI_PROVIDER=openai\` or \`anthropic\` in .env for real responses.)`;
+    text = `${answer} [1]${more}\n\n(Mock answer from ${best.sourceName}${best.page ? `, page ${best.page}` : ""}. Set \`AI_PROVIDER=openai\` or \`anthropic\` in .env for real responses.)`;
   }
 
   // Simulate token streaming so the UI's streaming code path is exercised.

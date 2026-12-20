@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { ArrowRight } from "lucide-react";
-import { acceptInviteAction } from "@/lib/project-actions";
 import { authClient } from "@/lib/auth-client";
+import { acceptInviteAction } from "@/lib/chatbot-actions";
 import { reloadTo } from "@/lib/navigation";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/input";
 
-/** "Join project": accepts the invite, then the action opens the project. */
-export function JoinButton({ token, projectName }: { token: string; projectName: string }) {
+/** "Accept the invite"; the action then opens the chatbot. */
+export function AcceptButton({ token }: { token: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -25,7 +25,7 @@ export function JoinButton({ token, projectName }: { token: string; projectName:
           })
         }
       >
-        Join {projectName} <ArrowRight className="size-4" />
+        Accept the invite <ArrowRight className="size-4" />
       </Button>
       {error && (
         <Notice tone="danger" role="alert">
@@ -48,7 +48,7 @@ export function SwitchAccount({ token }: { token: string }) {
         await authClient.signOut().catch(() => {});
         reloadTo(`/invite/${token}`);
       }}
-      className="font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text disabled:opacity-60"
+      className="font-[600] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text disabled:opacity-60"
     >
       {busy ? "Signing out…" : "Use another account"}
     </button>

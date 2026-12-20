@@ -50,6 +50,8 @@ export type ChatCitation = {
   score: number;
   excerpt: string;
   page?: number;
+  /** The whole passage; only the playground gets it. */
+  content?: string;
 };
 
 export type ChatStreamHandlers = {

@@ -5,7 +5,7 @@ import { AVATAR_PREFIX, avatarDir, avatarFile } from "@/lib/avatars";
 import { randomSuffix } from "@/lib/ids";
 
 /**
- * Pictures people upload: their profile picture and their projects' pictures.
+ * Pictures people upload: their profile picture and their chatbots' pictures.
  * They arrive already cropped to a square and resized in the browser, are
  * stored under UPLOAD_DIR/avatars with a fresh random name each time, and are
  * served by /api/avatars/<name>.

@@ -10,7 +10,7 @@ import { Field, Input, Notice } from "@/components/ui/input";
 
 function BackToLogin() {
   return (
-    <Link href="/login" className="-ml-2 mt-5 inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-sm text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg">
+    <Link href="/login" className="-ml-3 mt-5 inline-flex h-10 items-center gap-2 rounded-xl px-3 text-[15px] font-[580] text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg">
       <ArrowLeft className="size-4" /> Back to sign in
     </Link>
   );
@@ -40,12 +40,12 @@ export function ForgotPasswordForm() {
       <div>
         <div className="flex items-start gap-3 rounded-2xl bg-ok-soft p-4">
           <MailCheck className="mt-0.5 size-5 shrink-0 text-ok" />
-          <div className="text-sm leading-relaxed text-fg-2">
-            If an account exists for <strong className="text-fg">{sentTo}</strong>, a reset link is on its way. It expires in 60 minutes — check your spam
+          <div className="text-[15px] leading-relaxed text-fg-2">
+            If an account exists for <strong className="text-fg">{sentTo}</strong>, a reset link is on its way. It expires in 60 minutes. Check your spam
             folder if you don&apos;t see it.
           </div>
         </div>
-        <button onClick={() => setSentTo(null)} className="mt-4 text-sm font-[550] text-brand-text underline decoration-brand-line underline-offset-4 hover:decoration-brand-text">
+        <button onClick={() => setSentTo(null)} className="mt-4 text-[15px] font-[600] text-brand-text underline decoration-brand-line decoration-2 underline-offset-4 hover:decoration-brand-text">
           Use a different email
         </button>
         <div>
@@ -96,7 +96,7 @@ export function ResetPasswordForm() {
   if (invalid) {
     return (
       <div>
-        <Notice tone="danger">This reset link is invalid or has expired. Request a new one — links work once and last 60 minutes.</Notice>
+        <Notice tone="danger">This reset link is invalid or has expired. Request a new one: links work once and last 60 minutes.</Notice>
         <Link href="/forgot-password" className={buttonClass({ size: "lg", className: "mt-5 w-full" })}>
           Request a new link
         </Link>

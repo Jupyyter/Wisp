@@ -19,9 +19,9 @@ export async function GET(req: Request, ctx: Ctx) {
 
   const { id } = await ctx.params;
   const conversation = await db.query.conversations.findFirst({
-    where: and(eq(schema.conversations.id, id), eq(schema.conversations.workspaceId, pub.workspaceId)),
+    where: and(eq(schema.conversations.id, id), eq(schema.conversations.chatbotId, pub.chatbot.id)),
   });
-  if (!conversation) return withCors(Response.json({ error: "not found" }, { status: 404 }), corsHeaders(origin, pub.bot));
+  if (!conversation) return withCors(Response.json({ error: "not found" }, { status: 404 }), corsHeaders(origin, pub.chatbot));
 
   const afterParam = new URL(req.url).searchParams.get("after");
   const after = afterParam ? new Date(afterParam) : null;
@@ -41,6 +41,6 @@ export async function GET(req: Request, ctx: Ctx) {
       // order the answer numbers them ([1] is the first). Empty for other roles.
       messages: rows.map((m) => ({ id: m.id, role: m.role, content: m.content, createdAt: m.createdAt, citations: m.citations ?? [] })),
     }),
-    corsHeaders(origin, pub.bot),
+    corsHeaders(origin, pub.chatbot),
   );
 }

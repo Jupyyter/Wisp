@@ -66,25 +66,26 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 /**
  * Simple, client-safe HTML email (tables + inline styles). Same palette as the
- * app: night header, iris button, ink text. Exported so it can be previewed.
+ * app in light: white paper on the grey frame, blue button, ink text.
+ * Exported so it can be previewed.
  */
 export function renderHtml(mail: Mail) {
   const paragraphs = mail.body
-    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#453c70;">${esc(p)}</p>`)
+    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#444c5d;">${esc(p)}</p>`)
     .join("");
   const cta = mail.cta
-    ? `<p style="margin:24px 0 8px;"><a href="${esc(mail.cta.url)}" style="display:inline-block;background:#5b3df0;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:999px;">${esc(mail.cta.label)}</a></p>
-       <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#6b6394;">Or copy this link:<br><span style="word-break:break-all;color:#4a2bd9;">${esc(mail.cta.url)}</span></p>`
+    ? `<p style="margin:24px 0 8px;"><a href="${esc(mail.cta.url)}" style="display:inline-block;background:#4364c4;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:14px;">${esc(mail.cta.label)}</a></p>
+       <p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#585f6f;">Or copy this link:<br><span style="word-break:break-all;color:#324fae;">${esc(mail.cta.url)}</span></p>`
     : "";
   const footer = mail.footer
-    ? `<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #e6e1f5;font-size:12px;line-height:1.5;color:#6b6394;">${esc(mail.footer)}</p>`
+    ? `<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #d6dce8;font-size:12px;line-height:1.5;color:#585f6f;">${esc(mail.footer)}</p>`
     : "";
-  return `<!doctype html><html><body style="margin:0;background:#150f3d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#150f3d;padding:32px 12px;"><tr><td align="center">
+  return `<!doctype html><html><body style="margin:0;background:#d3dffa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#d3dffa;padding:32px 12px;"><tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;"><tr><td style="padding:0 6px 18px;">
-<span style="display:inline-block;width:9px;height:9px;border:2px solid #b9adff;border-radius:999px;margin-right:9px;"></span><span style="font-size:19px;font-weight:500;letter-spacing:-0.02em;color:#f4f1ff;">wisp</span>
+<span style="display:inline-block;width:9px;height:9px;border:2px solid #4364c4;border-radius:999px;margin-right:9px;"></span><span style="font-size:19px;font-weight:650;letter-spacing:-0.02em;color:#262d3f;">wisp</span>
 </td></tr><tr><td style="background:#ffffff;border-radius:24px;padding:32px 30px 28px;">
-<h1 style="margin:0 0 16px;font-size:22px;font-weight:500;line-height:1.3;letter-spacing:-0.01em;color:#1d1547;">${esc(mail.subject)}</h1>
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:650;line-height:1.3;letter-spacing:-0.01em;color:#262d3f;">${esc(mail.subject)}</h1>
 ${paragraphs}${cta}${footer}
 </td></tr></table></td></tr></table></body></html>`;
 }

@@ -2,22 +2,22 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const fieldClass =
-  "w-full rounded-xl border border-line-strong bg-surface px-3.5 text-sm text-fg placeholder:text-fg-4 transition-[border-color,box-shadow] hover:border-fg-4 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand-ring disabled:opacity-60";
+  "w-full rounded-xl border-[1.5px] border-field bg-surface px-4 text-base text-fg placeholder:text-fg-4 transition-[border-color,box-shadow] hover:border-brand focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand-ring disabled:opacity-60";
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(fieldClass, "h-10", className)} {...props} />;
+  return <input className={cn(fieldClass, "h-12", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(fieldClass, "min-h-24 py-2.5 leading-relaxed", className)} {...props} />;
+  return <textarea className={cn(fieldClass, "min-h-24 py-3 leading-relaxed", className)} {...props} />;
 }
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("mb-1.5 block text-[13px] font-[550] text-fg", className)} {...props} />;
+  return <label className={cn("mb-2 block text-[15px] font-[600] text-fg", className)} {...props} />;
 }
 
 export function Hint({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn("mt-1.5 text-[13px] leading-snug text-fg-3", className)} {...props} />;
+  return <p className={cn("mt-2 text-sm leading-snug text-fg-3", className)} {...props} />;
 }
 
 /**
@@ -41,7 +41,7 @@ export function Field({
     <div className="relative">
       {action && <div className="absolute right-0 top-0 flex items-baseline">{action}</div>}
       <label className="block">
-        <span className="mb-1.5 block text-[13px] font-[550] text-fg">{label}</span>
+        <span className="mb-2 block text-[15px] font-[600] text-fg">{label}</span>
         {children}
       </label>
       {hint && <Hint>{hint}</Hint>}
@@ -69,7 +69,7 @@ export function Notice({
     neutral: "bg-surface-2 text-fg-2",
   } as const;
   return (
-    <div className={cn("rounded-xl px-4 py-3 text-sm leading-relaxed", tones[tone], className)} {...props}>
+    <div className={cn("rounded-2xl px-4 py-3 text-[15px] leading-relaxed", tones[tone], className)} {...props}>
       {children}
     </div>
   );

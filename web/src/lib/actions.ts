@@ -9,12 +9,12 @@ import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { generateApiKey } from "@/lib/ids";
 import { enqueueIngest } from "@/lib/jobs";
-import { authorize, projectById } from "@/lib/projects";
+import { authorize, CHATBOT_NAME_MAX, chatbotById } from "@/lib/chatbots";
 import { getSession } from "@/lib/session";
 
 /**
- * Server actions for the content of a project. Every action receives the
- * project's id and checks that the signed-in person belongs to it and that
+ * Server actions for what is inside a chatbot. Every action receives the
+ * chatbot's id and checks that the signed-in person manages it and that
  * their role allows the change (see lib/permissions.ts).
  */
 
@@ -27,14 +27,14 @@ const refresh = () => revalidatePath("/app", "layout");
 /* ------------------------------ assistant ----------------------------- */
 
 const assistantSchema = z.object({
-  name: z.string().trim().min(1, "Give the assistant a name.").max(60),
+  name: z.string().trim().min(1, "Give the chatbot a name.").max(CHATBOT_NAME_MAX),
   greeting: z.string().trim().min(1, "Write a greeting.").max(300),
   systemPrompt: z.string().trim().min(10, "The instructions need at least 10 characters.").max(4000),
   handoffEnabled: z.boolean(),
 });
 
 export async function updateAssistant(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const auth = await authorize(formData.get("projectId"), "settings.manage");
+  const auth = await authorize(formData.get("chatbotId"), "settings.manage");
   if (!auth.ok) return auth;
   const parsed = assistantSchema.safeParse({
     name: formData.get("name"),
@@ -45,9 +45,9 @@ export async function updateAssistant(_prev: ActionResult | null, formData: Form
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
 
   await db
-    .update(schema.bots)
+    .update(schema.chatbots)
     .set({ ...parsed.data, updatedAt: new Date() })
-    .where(eq(schema.bots.id, auth.ctx.bot.id));
+    .where(eq(schema.chatbots.id, auth.ctx.chatbot.id));
   refresh();
   return { ok: true };
 }
@@ -79,7 +79,7 @@ function normaliseOrigins(input: string): { ok: true; value: string } | { ok: fa
 }
 
 export async function updateWidget(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
-  const auth = await authorize(formData.get("projectId"), "settings.manage");
+  const auth = await authorize(formData.get("chatbotId"), "settings.manage");
   if (!auth.ok) return auth;
   const parsed = widgetSchema.safeParse({
     accentColor: formData.get("accentColor"),
@@ -90,49 +90,49 @@ export async function updateWidget(_prev: ActionResult | null, formData: FormDat
   if (!origins.ok) return origins;
 
   await db
-    .update(schema.bots)
+    .update(schema.chatbots)
     .set({ accentColor: parsed.data.accentColor.toLowerCase(), allowedOrigins: origins.value, updatedAt: new Date() })
-    .where(eq(schema.bots.id, auth.ctx.bot.id));
+    .where(eq(schema.chatbots.id, auth.ctx.chatbot.id));
   refresh();
   return { ok: true };
 }
 
 /* ------------------------------ API keys ------------------------------ */
 
-export async function createApiKey(projectId: string, name: string): Promise<ActionResult<{ key: string }>> {
-  const auth = await authorize(projectId, "settings.manage");
+export async function createApiKey(chatbotId: string, name: string): Promise<ActionResult<{ key: string }>> {
+  const auth = await authorize(chatbotId, "settings.manage");
   if (!auth.ok) return auth;
   const clean = name.trim().slice(0, 60) || "Default";
   const { key, prefix, hash } = generateApiKey();
-  await db.insert(schema.apiKeys).values({ workspaceId: auth.ctx.project.id, name: clean, prefix, keyHash: hash });
+  await db.insert(schema.apiKeys).values({ chatbotId: auth.ctx.chatbot.id, name: clean, prefix, keyHash: hash });
   refresh();
   return { ok: true, data: { key } };
 }
 
-export async function revokeApiKey(projectId: string, id: string): Promise<ActionResult> {
-  const auth = await authorize(projectId, "settings.manage");
+export async function revokeApiKey(chatbotId: string, id: string): Promise<ActionResult> {
+  const auth = await authorize(chatbotId, "settings.manage");
   if (!auth.ok) return auth;
-  await db.delete(schema.apiKeys).where(and(eq(schema.apiKeys.id, id), eq(schema.apiKeys.workspaceId, auth.ctx.project.id)));
+  await db.delete(schema.apiKeys).where(and(eq(schema.apiKeys.id, id), eq(schema.apiKeys.chatbotId, auth.ctx.chatbot.id)));
   refresh();
   return { ok: true };
 }
 
 /* ------------------------------- sources ------------------------------ */
 
-async function ownedSources(ids: string[], workspaceId: string) {
+async function ownedSources(ids: string[], chatbotId: string) {
   const unique = Array.from(new Set(ids)).slice(0, 500);
   if (unique.length === 0) return [];
   return db.query.sources.findMany({
-    where: and(inArray(schema.sources.id, unique), eq(schema.sources.workspaceId, workspaceId)),
+    where: and(inArray(schema.sources.id, unique), eq(schema.sources.chatbotId, chatbotId)),
   });
 }
 
 /** Deletes sources (and, by cascade, their chunks and jobs) plus any uploaded files. */
-export async function deleteSources(projectId: string, ids: string[]): Promise<ActionResult<{ deleted: number }>> {
-  const auth = await authorize(projectId, "sources.manage");
+export async function deleteSources(chatbotId: string, ids: string[]): Promise<ActionResult<{ deleted: number }>> {
+  const auth = await authorize(chatbotId, "sources.manage");
   if (!auth.ok) return auth;
-  const workspaceId = auth.ctx.project.id;
-  const sources = await ownedSources(ids, workspaceId);
+  const { id: owner } = auth.ctx.chatbot;
+  const sources = await ownedSources(ids, owner);
   if (sources.length === 0) return { ok: false, error: "Nothing to delete" };
 
   await db.delete(schema.sources).where(
@@ -141,7 +141,7 @@ export async function deleteSources(projectId: string, ids: string[]): Promise<A
         schema.sources.id,
         sources.map((s) => s.id),
       ),
-      eq(schema.sources.workspaceId, workspaceId),
+      eq(schema.sources.chatbotId, owner),
     ),
   );
   await Promise.all(
@@ -152,26 +152,26 @@ export async function deleteSources(projectId: string, ids: string[]): Promise<A
 }
 
 /** Queues sources for indexing again (after an embedding change, or to refresh a URL). */
-export async function reindexSources(projectId: string, ids: string[]): Promise<ActionResult<{ queued: number }>> {
-  const auth = await authorize(projectId, "sources.manage");
+export async function reindexSources(chatbotId: string, ids: string[]): Promise<ActionResult<{ queued: number }>> {
+  const auth = await authorize(chatbotId, "sources.manage");
   if (!auth.ok) return auth;
-  const sources = await ownedSources(ids, auth.ctx.project.id);
+  const sources = await ownedSources(ids, auth.ctx.chatbot.id);
   if (sources.length === 0) return { ok: false, error: "Nothing to re-index" };
-  for (const s of sources) await enqueueIngest(s.id, auth.ctx.project.id);
+  for (const s of sources) await enqueueIngest(s.id, auth.ctx.chatbot.id);
   refresh();
   return { ok: true, data: { queued: sources.length } };
 }
 
 /* ---------------------------- conversations --------------------------- */
 
-/** The conversation, if it belongs to a project the signed-in person can answer in. */
+/** The conversation, if it belongs to a chatbot the signed-in person manages. */
 async function conversationForAgent(id: string) {
   const session = await getSession();
   if (!session) return { ok: false as const, error: "You are signed out. Sign in again." };
   const conversation = await db.query.conversations.findFirst({ where: eq(schema.conversations.id, id) });
   if (!conversation) return { ok: false as const, error: "Conversation not found" };
-  const member = await projectById(session.user.id, conversation.workspaceId);
-  if (!member) return { ok: false as const, error: "Conversation not found" };
+  const chatbot = await chatbotById(session.user.id, conversation.chatbotId);
+  if (!chatbot) return { ok: false as const, error: "Conversation not found" };
   return { ok: true as const, conversation };
 }
 

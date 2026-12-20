@@ -22,11 +22,11 @@ import (
 
 // Job is what POST /api/internal/jobs/next returns.
 type Job struct {
-	ID          string `json:"id"`
-	SourceID    string `json:"sourceId"`
-	WorkspaceID string `json:"workspaceId"`
-	Attempt     int    `json:"attempt"`
-	Source      struct {
+	ID        string `json:"id"`
+	SourceID  string `json:"sourceId"`
+	ChatbotID string `json:"chatbotId"`
+	Attempt   int    `json:"attempt"`
+	Source    struct {
 		Type    string  `json:"type"`
 		Name    string  `json:"name"`
 		URL     *string `json:"url"`

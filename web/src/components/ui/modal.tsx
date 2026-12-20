@@ -9,6 +9,24 @@ import { Button } from "./button";
 const sizes = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl" } as const;
 const noop = () => () => {};
 
+/** The X in the corner of every popup: a filled button, so it is easy to find in both themes. `frame` is for use on a painted panel. */
+export function CloseButton({ frame = false, className, ...props }: React.ComponentProps<"button"> & { frame?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label="Close"
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+        frame ? "bg-frame-2 text-frame-fg hover:bg-frame-3" : "bg-surface-3 text-fg hover:bg-brand hover:text-brand-fg",
+        className,
+      )}
+      {...props}
+    >
+      <X className="size-[1.375rem]" strokeWidth={2.25} />
+    </button>
+  );
+}
+
 /**
  * The part every dialog shares: a portal on <body>, a blurred overlay, and
  * the page behind made inert while the dialog is open — it can't be scrolled,
@@ -84,12 +102,12 @@ export function DialogShell({
   return createPortal(
     <div
       ref={overlayRef}
-      className={cn("fixed inset-0 z-50 flex animate-fade-in items-end justify-center overflow-hidden bg-overlay p-0 backdrop-blur-[3px] sm:items-center sm:p-4", overlayClassName)}
+      className={cn("fixed inset-0 z-50 flex animate-fade-in items-end justify-center overflow-hidden bg-overlay p-0 backdrop-blur-[2px] sm:items-center sm:p-4", overlayClassName)}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && dismissable) onClose();
       }}
     >
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1} className={cn("animate-modal-in outline-none", className)}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1} className={cn("popup animate-modal-in shadow-pop outline-none", className)}>
         {children}
       </div>
     </div>,
@@ -123,23 +141,19 @@ export function Modal({
       onClose={onClose}
       dismissable={dismissable}
       labelledBy={titleId}
-      className={cn("flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-surface shadow-pop sm:rounded-3xl", sizes[size])}
+      className={cn("flex max-h-[92dvh] w-full flex-col rounded-t-4xl bg-bg sm:rounded-4xl", sizes[size])}
     >
-      <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-7">
+      <div className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-7">
         <div className="min-w-0">
-          <h2 id={titleId} className="title text-[1.375rem] text-fg">
+          <h2 id={titleId} className="title text-2xl text-fg">
             {title}
           </h2>
-          {description && <p className="mt-1 text-sm text-fg-3">{description}</p>}
+          {description && <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">{description}</p>}
         </div>
-        {dismissable && (
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2 -mt-1.5">
-            <X className="size-4" />
-          </Button>
-        )}
+        {dismissable && <CloseButton onClick={onClose} className="-mr-1.5 -mt-1.5 sm:-mr-2.5 sm:-mt-2" />}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-7">{children}</div>
-      {footer && <div className="flex flex-wrap items-center justify-end gap-2 px-6 pb-6 pt-1 sm:px-7">{footer}</div>}
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">{children}</div>
+      {footer && <div className="flex flex-wrap items-center justify-end gap-2 px-5 pb-5 pt-1 sm:px-7 sm:pb-7">{footer}</div>}
     </DialogShell>
   );
 }
@@ -182,7 +196,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="text-sm leading-relaxed text-fg-2">{description}</div>
+      <div className="text-base leading-relaxed text-fg-2">{description}</div>
     </Modal>
   );
 }

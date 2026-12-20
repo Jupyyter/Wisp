@@ -1,57 +1,49 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { Headset, UserRound } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
+import { ArrowLeft, Headset } from "lucide-react";
 import { replyAsAgent, setConversationStatus } from "@/lib/actions";
-import { ConversationStatus } from "@/components/app/conversation-status";
-import { Mark } from "@/components/logo";
+import { CustomerAvatar } from "@/components/app/customer-avatar";
+import { Pane, PaneBar } from "@/components/app/panes";
+import { WayLink } from "@/components/app/way";
+import { ChatbotPicture, type Look } from "@/components/chatbot-picture";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/input";
-import { Knot } from "@/components/ui/knot";
 import { LocalTime } from "@/components/ui/time";
-import { toast } from "@/components/ui/toast";
 import type { Citation } from "@/lib/db/schema";
-import { citedNumbers, cn, renderMarkdownLite } from "@/lib/utils";
+import { citedNumbers, cn, quoted, renderMarkdownLite } from "@/lib/utils";
 
 type Conversation = { id: string; title: string | null; status: string; channel: string; visitorId: string | null; createdAt: string };
 type Message = { id: string; role: string; content: string; citations: Citation[]; createdAt: string };
 
-/** Who holds the conversation after a given message. */
-type Holder = "bot" | "human";
-
-const channelNames: Record<string, string> = { widget: "Widget", api: "API", playground: "Playground" };
-const lineColor: Record<Holder, string> = { bot: "var(--brand)", human: "var(--human)" };
+const channelNames: Record<string, string> = { widget: "Website chat", api: "API", playground: "Playground" };
 
 /**
- * Walks the transcript and notes who holds the conversation before and after
- * each message. The thread changes colour where it changes hands: iris while
- * the assistant answers, ember from the first reply written by a person.
+ * One conversation: the inbox's right pane, as a chat. The customer is on the
+ * left; everything said for the business is on the right, in the chatbot's
+ * colour or, when a person wrote it, in yellow. The title and its controls
+ * stay at the top and the reply box at the foot.
+ * (New messages arrive because the list beside it refreshes the page.)
  */
-function withHolders(messages: Message[]) {
-  const rows: { m: Message; before: Holder; after: Holder; joined: boolean }[] = [];
-  let holder: Holder = "bot";
-  for (const m of messages) {
-    const before = holder;
-    if (m.role === "agent") holder = "human";
-    else if (m.role === "assistant") holder = "bot";
-    rows.push({ m, before, after: holder, joined: m.role === "agent" && before === "bot" });
-  }
-  return { rows, holder };
-}
-
-export function ConversationView({ conversation, messages }: { conversation: Conversation; messages: Message[] }) {
+export function ConversationView({
+  base,
+  chatbot,
+  conversation,
+  messages,
+  className,
+}: {
+  base: string;
+  chatbot: Look & { name: string };
+  conversation: Conversation;
+  messages: Message[];
+  className?: string;
+}) {
   const router = useRouter();
+  const status = useSearchParams().get("status");
   const [pending, start] = useTransition();
   const [reply, setReply] = useState("");
   const [error, setError] = useState<string | null>(null);
-
-  // Keep the transcript fresh while the conversation is live.
-  useEffect(() => {
-    if (conversation.status === "closed") return;
-    const t = setInterval(() => router.refresh(), 4000);
-    return () => clearInterval(t);
-  }, [conversation.status, router]);
 
   // Open on the latest message, and follow new ones as they arrive, unless the
   // reader has scrolled up to look at something earlier.
@@ -74,177 +66,150 @@ export function ConversationView({ conversation, messages }: { conversation: Con
       else {
         setReply("");
         setError(null);
-        toast.success("Reply sent", "The customer sees it in the widget.");
         router.refresh();
       }
     });
   }
 
-  const { rows, holder } = withHolders(messages);
   const last = messages[messages.length - 1];
   const closed = conversation.status === "closed";
   const waiting = conversation.status === "handoff";
-  const tail: Holder = waiting ? "human" : "bot";
-
-  // Sources the answers in this thread actually point at (not everything that was retrieved).
-  const sources = Array.from(
-    new Map(
-      messages
-        .flatMap((m) => citedNumbers(m.content, m.citations.length).map((n) => m.citations[n - 1]))
-        .map((c) => [c.sourceId, c]),
-    ).values(),
-  );
+  const visitor = conversation.visitorId ?? conversation.id;
 
   return (
-    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
-      <div className="flex h-[calc(100dvh-11.5rem)] min-h-[32rem] min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-surface lg:col-span-2">
-        <div className="border-b border-line px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="truncate text-lg font-semibold tracking-[-0.01em] text-fg">{conversation.title ?? "Untitled conversation"}</h1>
-            <span className="shrink-0">
-              <ConversationStatus status={conversation.status} />
-            </span>
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className="text-[13px] text-fg-3">
-              {channelNames[conversation.channel] ?? conversation.channel}, {conversation.visitorId ? `visitor ${conversation.visitorId.slice(0, 8)}` : "dashboard"}, started{" "}
-              <LocalTime value={conversation.createdAt} />
+    <Pane className={cn("flex-1", className)} aria-label="Conversation">
+      <PaneBar className="flex-wrap justify-between gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+          <WayLink
+            href={status ? `${base}?status=${status}` : base}
+            aria-label="All conversations"
+            className="-ml-2 flex size-10 shrink-0 items-center justify-center rounded-xl text-fg-2 hover:bg-surface-3 lg:hidden"
+          >
+            <ArrowLeft className="size-5" strokeWidth={2} />
+          </WayLink>
+          <CustomerAvatar seed={visitor} channel={conversation.channel} className="hidden sm:flex" />
+          <div className="min-w-0">
+            <h2 className="truncate text-[17px] font-[640] leading-snug tracking-[-0.01em] text-fg">{conversation.title ?? "Untitled conversation"}</h2>
+            <p className="truncate text-sm text-fg-3">
+              {channelNames[conversation.channel] ?? conversation.channel}
+              {conversation.visitorId && `, visitor ${conversation.visitorId.slice(0, 6)}`}, started <LocalTime value={conversation.createdAt} />
             </p>
-            <StatusControls id={conversation.id} status={conversation.status} />
           </div>
         </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <StatusControls id={conversation.id} status={conversation.status} />
+        </div>
+      </PaneBar>
 
-        <div ref={transcript} className="flex-1 overflow-y-auto px-6 py-6">
-          <ol className="thread">
-            {rows.map(({ m, before, after, joined }, i) => (
-              <li key={m.id} style={{ "--in": lineColor[before], "--out": lineColor[i === rows.length - 1 ? (closed ? after : tail) : after] } as React.CSSProperties}>
-                <Speaker role={m.role} />
-                <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2.5 text-[13px]">
-                  <span className={cn("font-semibold", m.role === "agent" ? "text-human-text" : m.role === "assistant" ? "text-brand-text" : "text-fg")}>
-                    {m.role === "agent" ? "Team member" : m.role === "assistant" ? "Assistant" : "Customer"}
-                  </span>
-                  <LocalTime value={m.createdAt} className="text-fg-3" />
-                  {joined && <span className="font-[550] text-human-text">A person took over here</span>}
-                </div>
-                <div
-                  className={cn(
-                    "w-fit max-w-[44rem] rounded-2xl px-4 py-3 text-[15px] leading-relaxed text-fg",
-                    m.role === "agent" ? "bg-human-soft" : m.role === "assistant" ? "bg-brand-soft/70" : "bg-surface-2",
-                  )}
-                >
-                  {m.role === "user" ? (
-                    <span className="whitespace-pre-wrap">{m.content}</span>
-                  ) : (
-                    <div className="prose-chat" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(m.content) }} />
-                  )}
-                </div>
-                {m.citations.length > 0 && <Cited content={m.content} citations={m.citations} />}
-              </li>
+      <div className="wallpaper inside flex min-h-0 flex-1 flex-col">
+        <div ref={transcript} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-6 sm:px-5 xl:px-7">
+          <ol className="space-y-5">
+            {messages.map((m, i) => (
+              <Fragment key={m.id}>
+                {m.role === "agent" && !messages.slice(0, i).some((e) => e.role === "agent") && <Event tone="human">A person took over here</Event>}
+                <Said message={m} chatbot={chatbot} visitor={visitor} channel={conversation.channel} />
+              </Fragment>
             ))}
 
-            {/* Where the thread stands now. */}
+            {/* Who has the conversation now. */}
             {messages.length > 0 && (
-              <li style={{ "--in": closed ? lineColor[holder] : lineColor[tail] } as React.CSSProperties}>
-                <Knot tone={closed ? "neutral" : waiting ? "human" : "brand"} filled={closed} className={cn("knot", !closed && "bg-surface")}>
-                  {!closed && <span className={cn("size-1.5 animate-pulse rounded-full", waiting ? "bg-human" : "bg-brand")} />}
-                </Knot>
-                <p className={cn("pt-0.5 text-sm", closed ? "text-fg-3" : waiting ? "font-[550] text-human-text" : "font-[550] text-brand-text")}>
-                  {closed
-                    ? "Closed."
-                    : waiting
-                      ? last?.role === "agent"
-                        ? "With your team. The assistant stays silent until you hand it back."
-                        : "Waiting for a reply from your team."
-                      : "The assistant is answering."}
-                </p>
-              </li>
+              <Event tone={closed ? "neutral" : waiting ? "human" : "brand"}>
+                {closed
+                  ? "Closed. Reopen it to write again."
+                  : waiting
+                    ? last?.role === "agent"
+                      ? `With your team. ${chatbot.name} stays quiet until you hand the conversation back.`
+                      : `Waiting for a reply from your team. ${chatbot.name} stays quiet meanwhile.`
+                    : `${chatbot.name} is answering. Reply to take over.`}
+              </Event>
             )}
           </ol>
         </div>
-
-        <div className="border-t border-line p-3.5">
-          {closed ? (
-            <p className="px-2 py-1.5 text-sm text-fg-3">This conversation is closed. Reopen it to reply.</p>
-          ) : (
-            <div className="flex items-end gap-2">
-              <textarea
-                value={reply}
-                onChange={(e) => setReply(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    send();
-                  }
-                }}
-                rows={2}
-                placeholder="Write a reply…"
-                aria-label="Reply as a human agent"
-                className={cn(fieldClass, "min-h-11 flex-1 resize-none rounded-2xl px-4 py-2.5 text-[15px] focus:border-human focus:ring-human-line")}
-              />
-              <Button variant="human" onClick={send} loading={pending} disabled={!reply.trim()}>
-                {!pending && <Headset className="size-4" />} Reply
-              </Button>
-            </div>
-          )}
-          {!closed && !error && <p className="mt-2 px-2 text-[13px] text-fg-3">You reply as a human agent. The customer sees it in the widget.</p>}
-          {error && <p className="mt-2 px-2 text-[13px] text-danger-text">{error}</p>}
-        </div>
       </div>
 
-      <aside className="min-w-0 space-y-8 lg:pt-1">
-        <section>
-          <h2 className="text-base font-semibold tracking-[-0.01em] text-fg">How handoff works</h2>
-          <p className="mt-2 text-sm leading-relaxed text-fg-3">
-            When the bot calls <code className="code-inline">request_human</code> (or the customer asks for a person), the conversation is marked <em>Needs a human</em>,
-            the team is emailed and the bot stops answering. Replies you write here appear in the customer&apos;s widget within a few seconds. Use{" "}
-            <strong className="font-[550] text-fg-2">Hand back to bot</strong> when you&apos;re done.
-          </p>
-          <ul className="mt-4 space-y-2 text-[13px] text-fg-2">
-            <li className="flex items-center gap-2.5">
-              <span className="h-[1.5px] w-6 rounded-full bg-brand" aria-hidden /> The assistant holds the conversation
-            </li>
-            <li className="flex items-center gap-2.5">
-              <span className="h-[1.5px] w-6 rounded-full bg-human" aria-hidden /> A person holds it
-            </li>
-          </ul>
-        </section>
-        <section>
-          <h2 className="text-base font-semibold tracking-[-0.01em] text-fg">Citations in this thread</h2>
-          <ul className="mt-3 space-y-2">
-            {sources.map((c) => (
-              <li key={c.sourceId} className="flex items-center gap-2.5 text-sm text-fg-2">
-                <span className="size-1.5 shrink-0 rounded-full border-[1.5px] border-brand" aria-hidden />
-                <span className="truncate" title={c.sourceName}>
-                  {c.sourceName}
-                </span>
-              </li>
-            ))}
-            {sources.length === 0 && <li className="text-sm text-fg-3">None yet.</li>}
-          </ul>
-        </section>
-      </aside>
-    </div>
+      {!closed && (
+        <div className="shrink-0 border-t border-line p-3 md:p-4">
+          <div className="flex items-end gap-2.5">
+            <textarea
+              value={reply}
+              onChange={(e) => setReply(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+              rows={2}
+              placeholder="Write a reply. The customer sees it in the chat."
+              aria-label="Reply as a person"
+              className={cn(fieldClass, "min-h-12 flex-1 resize-none py-3 leading-normal")}
+            />
+            <Button variant="human" onClick={send} loading={pending} disabled={!reply.trim()} className="h-12 max-sm:w-12 max-sm:px-0">
+              {!pending && <Headset className="size-[18px]" />} <span className="max-sm:sr-only">Reply</span>
+            </Button>
+          </div>
+          {error && <p className="mt-2 text-sm text-danger-text">{error}</p>}
+        </div>
+      )}
+    </Pane>
   );
 }
 
-/** The knot that marks who is speaking: customer, assistant or a person on the team. */
-function Speaker({ role }: { role: string }) {
-  if (role === "agent")
-    return (
-      <Knot tone="human" filled className="knot" title="Team member">
-        <Headset className="size-3" strokeWidth={2.25} />
-      </Knot>
-    );
-  if (role === "assistant")
-    return (
-      <Knot tone="brand" filled className="knot" title="Assistant">
-        <Mark className="size-3.5" />
-      </Knot>
-    );
+/** Something that happened, between the messages. */
+function Event({ tone, children }: { tone: "human" | "brand" | "neutral"; children: React.ReactNode }) {
   return (
-    <Knot tone="neutral" className="knot bg-surface" title="Customer">
-      <UserRound className="size-3" strokeWidth={2.25} />
-    </Knot>
+    <li className="flex justify-center px-4">
+      <p
+        className={cn(
+          "max-w-xl rounded-full px-4 py-1.5 text-center text-[15px] font-[560] leading-snug shadow-soft",
+          tone === "human" ? "bg-human text-human-fg" : tone === "brand" ? "bg-bg text-brand-text" : "bg-bg text-fg-2",
+        )}
+      >
+        {children}
+      </p>
+    </li>
+  );
+}
+
+/** One message: the customer's on the left, the chatbot's and the team's on the right, each with its picture. */
+function Said({ message: m, chatbot, visitor, channel }: { message: Message; chatbot: Look & { name: string }; visitor: string; channel: string }) {
+  const customer = m.role === "user";
+  const person = m.role === "agent";
+  // Beside its picture is what was said; what belongs to it is below, in line with the bubble.
+  const inset = customer ? "ml-[2.875rem] items-start" : "mr-[2.875rem] items-end";
+  return (
+    <li>
+      <div className={cn("flex items-end gap-2.5", !customer && "flex-row-reverse")}>
+        {customer ? (
+          <CustomerAvatar seed={visitor} channel={channel} className="size-9" />
+        ) : person ? (
+          <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-human text-human-fg shadow-soft">
+            <Headset className="size-[18px]" strokeWidth={2.25} />
+          </span>
+        ) : (
+          <ChatbotPicture {...chatbot} className="size-9 shadow-soft" />
+        )}
+        <div
+          className={cn(
+            "min-w-0 max-w-[min(38rem,80%)] rounded-3xl px-[1.125rem] py-2.5 text-base leading-relaxed shadow-soft [overflow-wrap:anywhere] xl:max-w-[min(40rem,72%)]",
+            customer ? "rounded-bl-md bg-bg text-fg" : person ? "rounded-br-md bg-human-soft text-fg" : "on-bubble rounded-br-md bg-bubble text-bubble-fg",
+          )}
+        >
+          {customer ? (
+            <span className="whitespace-pre-wrap">{m.content}</span>
+          ) : (
+            <div className="prose-chat" dangerouslySetInnerHTML={{ __html: renderMarkdownLite(m.content) }} />
+          )}
+        </div>
+      </div>
+      <div className={cn("flex flex-col", inset)}>
+        {m.citations.length > 0 && <Cited content={m.content} citations={m.citations} />}
+        <p className="mt-1.5 flex items-baseline gap-2 px-1.5 text-[13px] leading-none text-fg-2">
+          <span className="font-[620]">{person ? "Your team" : customer ? "Customer" : chatbot.name}</span>
+          <LocalTime value={m.createdAt} />
+        </p>
+      </div>
+    </li>
   );
 }
 
@@ -252,30 +217,26 @@ function Speaker({ role }: { role: string }) {
 function Cited({ content, citations }: { content: string; citations: Citation[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const cited = citedNumbers(content, citations.length);
-  if (cited.length === 0) {
-    return (
-      <p className="mt-2 text-[13px] text-fg-3">
-        {citations.length} passage{citations.length > 1 ? "s" : ""} retrieved, none cited
-      </p>
-    );
-  }
+  if (cited.length === 0) return null;
   const shown = open ? citations[open - 1] : null;
   return (
-    <div className="mt-2 max-w-[44rem]">
-      <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+    <>
+      <div className="mt-2 flex flex-wrap justify-end gap-1.5">
         {cited.map((n) => {
           const c = citations[n - 1];
+          const on = open === n;
           return (
             <button
               key={n}
               type="button"
-              aria-expanded={open === n}
-              onClick={() => setOpen(open === n ? null : n)}
-              className="flex items-center gap-1.5 rounded-full text-[13px] text-fg-2 transition-colors hover:text-brand-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring"
+              aria-expanded={on}
+              onClick={() => setOpen(on ? null : n)}
+              className={cn(
+                "flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-[520] shadow-soft transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+                on ? "bg-brand text-brand-fg" : "bg-bg text-fg hover:bg-brand-soft hover:text-brand-text",
+              )}
             >
-              <Knot tone="brand" filled={open === n} className="size-5 text-[10px]">
-                {n}
-              </Knot>
+              <span className={cn("flex size-6 items-center justify-center rounded-full text-xs font-[700] tabular-nums", on ? "bg-brand-fg text-brand" : "bg-brand text-brand-fg")}>{n}</span>
               <span className="max-w-64 truncate">
                 {c.sourceName}
                 {c.page ? `, p. ${c.page}` : ""}
@@ -285,15 +246,11 @@ function Cited({ content, citations }: { content: string; citations: Citation[] 
         })}
       </div>
       {shown && (
-        <blockquote className="mt-2.5 border-l-[1.5px] border-brand pl-4">
-          <p className="passage text-sm">{shown.excerpt}…</p>
-          <footer className="mt-1.5 text-xs text-fg-3">
-            {shown.sourceName}
-            {shown.page ? `, page ${shown.page}` : ""}, similarity <span className="tabular-nums">{shown.score.toFixed(2)}</span>
-          </footer>
+        <blockquote className="sheet mt-2.5 max-w-xl border-l-4 border-brand px-5 py-4">
+          <p className="passage">{quoted(shown.excerpt)}</p>
         </blockquote>
       )}
-    </div>
+    </>
   );
 }
 
@@ -306,10 +263,10 @@ function StatusControls({ id, status }: { id: string; status: string }) {
       router.refresh();
     });
   return (
-    <div className="-mr-1 flex flex-wrap items-center justify-end gap-1.5">
+    <>
       {status !== "open" && (
         <Button size="sm" variant="outline" onClick={() => set("open")} loading={pending}>
-          Hand back to bot
+          {status === "closed" ? "Reopen" : "Hand back"}
         </Button>
       )}
       {status === "open" && (
@@ -322,6 +279,6 @@ function StatusControls({ id, status }: { id: string; status: string }) {
           Close
         </Button>
       )}
-    </div>
+    </>
   );
 }

@@ -40,7 +40,7 @@ func (f *fakeApp) handler(t *testing.T) http.Handler {
 		f.leased = true
 		content := strings.Repeat("Refunds are processed within seven business days. ", 60)
 		_ = json.NewEncoder(w).Encode(map[string]any{"job": map[string]any{
-			"id": "job-1", "sourceId": "src-1", "workspaceId": "ws-1", "attempt": 1,
+			"id": "job-1", "sourceId": "src-1", "chatbotId": "bot-1", "attempt": 1,
 			"source":       map[string]any{"type": "text", "name": "policy.txt", "content": content},
 			"embedding":    map[string]any{"provider": "mock", "model": "mock", "dimensions": 128},
 			"chunking":     map[string]any{"maxChars": 600, "overlapChars": 60},
@@ -138,7 +138,7 @@ func TestWorkerReportsUnprocessableWithoutRetry(t *testing.T) {
 			return
 		}
 		app.leased = true
-		_, _ = w.Write([]byte(`{"job":{"id":"job-2","sourceId":"s","workspaceId":"w","attempt":1,
+		_, _ = w.Write([]byte(`{"job":{"id":"job-2","sourceId":"s","chatbotId":"b","attempt":1,
 			"source":{"type":"docx","name":"x.docx"},"embedding":{"provider":"mock","model":"m","dimensions":8},
 			"chunking":{"maxChars":500,"overlapChars":50},"leaseSeconds":3}}`))
 	})

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, FileText, FileUp, Globe, Loader2, Plus, TextQuote, UploadCloud, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileText, FileUp, Globe, Loader2, Plus, TextQuote, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Notice, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -30,9 +30,9 @@ function formatSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-async function postSource(projectId: string, fields: Record<string, string | File>): Promise<string | null> {
+async function postSource(chatbotId: string, fields: Record<string, string | File>): Promise<string | null> {
   const fd = new FormData();
-  fd.set("projectId", projectId);
+  fd.set("chatbotId", chatbotId);
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
   try {
     const res = await fetch("/api/sources", { method: "POST", body: fd });
@@ -44,7 +44,7 @@ async function postSource(projectId: string, fields: Record<string, string | Fil
   }
 }
 
-export function AddSourceDialog({ projectId }: { projectId: string }) {
+export function AddSourceDialog({ chatbotId }: { chatbotId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("files");
@@ -101,14 +101,14 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
     let failed = 0;
     for (const item of todo) {
       patch(item.id, { status: "uploading" });
-      const err = await postSource(projectId, { type: "file", file: item.file });
+      const err = await postSource(chatbotId, { type: "file", file: item.file });
       if (err) {
         failed++;
         patch(item.id, { status: "error", error: err });
       } else {
         ok++;
         patch(item.id, { status: "done" });
-        router.refresh(); // the table fills in while the rest upload
+        router.refresh(); // the list fills in while the rest upload
       }
     }
     setBusy(false);
@@ -124,7 +124,7 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
     let ok = 0;
     const problems: string[] = [];
     for (const url of list) {
-      const err = await postSource(projectId, { type: "url", url });
+      const err = await postSource(chatbotId, { type: "url", url });
       if (err) problems.push(err);
       else ok++;
     }
@@ -132,7 +132,7 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
     if (ok) router.refresh();
     if (problems.length) {
       setError(problems.slice(0, 3).join(" "));
-      if (ok) toast.info(`${ok} page${ok > 1 ? "s" : ""} added`, "The rest could not be added — see the message in the dialog.");
+      if (ok) toast.info(`${ok} page${ok > 1 ? "s" : ""} added`, "The dialog says what went wrong with the rest.");
       return;
     }
     finish(ok, 0, "page");
@@ -141,7 +141,7 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
   async function addText() {
     setBusy(true);
     setError(null);
-    const err = await postSource(projectId, { type: "text", name: textName, content: textContent });
+    const err = await postSource(chatbotId, { type: "text", name: textName, content: textContent });
     setBusy(false);
     if (err) return setError(err);
     router.refresh();
@@ -150,7 +150,7 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
 
   function finish(ok: number, failed: number, noun: string) {
     if (ok > 0 && failed === 0) {
-      toast.success(`${ok} ${noun}${ok > 1 ? "s" : ""} added`, "Indexing runs in the background — status updates live.");
+      toast.success(`${ok} ${noun}${ok > 1 ? "s" : ""} added`, "Being read now. Ready to answer from in a few seconds.");
       setOpen(false);
       reset();
     } else if (ok > 0) {
@@ -178,7 +178,6 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
         onClose={close}
         dismissable={!busy}
         title="Add sources"
-        description="They are indexed in the background within seconds."
         footer={
           <>
             <Button variant="ghost" onClick={close} disabled={busy}>
@@ -202,7 +201,7 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
           </>
         }
       >
-        <div className="grid grid-cols-3 gap-1 rounded-full bg-surface-2 p-1" role="tablist">
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1" role="tablist">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -215,11 +214,11 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
                 setError(null);
               }}
               className={cn(
-                "flex h-9 items-center justify-center gap-2 rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
-                tab === t.id ? "bg-surface font-[550] text-fg shadow-soft" : "text-fg-3 hover:text-fg",
+                "flex h-11 items-center justify-center gap-2 rounded-xl text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
+                tab === t.id ? "bg-brand font-[620] text-brand-fg shadow-soft" : "font-[480] text-fg-2 hover:bg-surface-3 hover:text-fg",
               )}
             >
-              <t.icon className="size-4" strokeWidth={1.75} /> {t.label}
+              <t.icon className="size-[18px]" strokeWidth={2} /> {t.label}
             </button>
           ))}
         </div>
@@ -227,9 +226,24 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
         <div className="mt-5 space-y-4">
           {tab === "files" && (
             <>
+              <input
+                ref={inputRef}
+                type="file"
+                multiple
+                accept={ACCEPT}
+                className="hidden"
+                tabIndex={-1}
+                aria-label="Files"
+                data-testid="file-input"
+                onChange={(e) => {
+                  if (e.target.files?.length) addFiles(e.target.files);
+                  e.target.value = ""; // allow picking the same file again later
+                }}
+              />
               <div
                 role="button"
                 tabIndex={0}
+                data-autofocus
                 onClick={() => inputRef.current?.click()}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && inputRef.current?.click()}
                 onDragOver={(e) => {
@@ -243,38 +257,26 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
                   if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
                 }}
                 className={cn(
-                  "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-[1.5px] border-dashed px-4 py-9 text-center transition-colors",
+                  "flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed px-4 py-10 text-center transition-colors",
                   "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring",
-                  dragging ? "border-brand bg-brand-soft" : "border-brand-line bg-surface-2/50 hover:border-brand hover:bg-brand-soft/60",
+                  dragging ? "border-brand bg-brand-soft" : "border-line-strong hover:border-brand hover:bg-brand-soft",
                 )}
               >
-                <span className="flex size-11 items-center justify-center rounded-full border-[1.5px] border-brand-line text-brand-text">
-                  <UploadCloud className="size-5" strokeWidth={1.75} />
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-soft">
+                  <FileUp className="size-7" strokeWidth={2} />
                 </span>
-                <span className="mt-3 text-[15px] font-[550] text-fg">Drop files here or click to choose</span>
-                <span className="mt-1 text-[13px] text-fg-3">As many as you like. PDF, .txt or .md, up to 25 MB each.</span>
-                <input
-                  ref={inputRef}
-                  type="file"
-                  multiple
-                  accept={ACCEPT}
-                  className="sr-only"
-                  data-testid="file-input"
-                  onChange={(e) => {
-                    if (e.target.files?.length) addFiles(e.target.files);
-                    e.target.value = ""; // allow picking the same file again later
-                  }}
-                />
+                <span className="mt-4 text-[17px] font-[620] text-fg">Drop files here, or click to choose</span>
+                <span className="mt-1 text-[15px] text-fg-3">PDF, .txt or .md, up to 25 MB each</span>
               </div>
 
               {queue.length > 0 && (
                 <ul className="max-h-56 divide-y divide-line overflow-y-auto rounded-2xl border border-line">
                   {queue.map((q) => (
                     <li key={q.id} className="flex items-center gap-3 px-4 py-2.5">
-                      <FileText className="size-4 shrink-0 text-fg-4" strokeWidth={1.75} />
+                      <FileText className="size-4 shrink-0 text-fg-3" strokeWidth={2} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-[550] text-fg">{q.file.name}</div>
-                        <div className={cn("text-[13px]", q.status === "error" ? "text-danger-text" : "text-fg-3")}>
+                        <div className="truncate text-[15px] font-[600] text-fg">{q.file.name}</div>
+                        <div className={cn("text-sm", q.status === "error" ? "text-danger-text" : "text-fg-3")}>
                           {q.status === "error" ? q.error : formatSize(q.file.size)}
                         </div>
                       </div>
@@ -285,10 +287,10 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
                         <button
                           type="button"
                           onClick={() => setQueue((prev) => prev.filter((x) => x.id !== q.id))}
-                          className="rounded-full p-1.5 text-fg-4 hover:bg-surface-2 hover:text-fg"
+                          className="rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-ring"
                           aria-label={`Remove ${q.file.name}`}
                         >
-                          <X className="size-3.5" />
+                          <X className="size-4" strokeWidth={2.25} />
                         </button>
                       )}
                     </li>
@@ -308,7 +310,7 @@ export function AddSourceDialog({ projectId }: { projectId: string }) {
                 onChange={(e) => setUrls(e.target.value)}
                 rows={5}
                 placeholder={"https://docs.example.com/faq\nhttps://docs.google.com/document/d/…/edit"}
-                className="font-mono text-[13px]"
+                className="font-mono text-sm"
               />
             </Field>
           )}

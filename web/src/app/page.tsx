@@ -1,333 +1,312 @@
 import Link from "next/link";
-import { ArrowUp, Check, FileText, Globe, Headset, TextQuote, UserRound } from "lucide-react";
-import { Mark } from "@/components/logo";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { ArrowUp, FileText, Globe, Headset, MessageSquare, TextQuote } from "lucide-react";
+import { CustomerAvatar } from "@/components/app/customer-avatar";
+import { ChatbotPicture } from "@/components/chatbot-picture";
+import { HeroScene } from "@/components/hero-scene";
+import { ACME, CAST } from "@/components/landing-cast";
+import { PlanCards } from "@/components/plan-cards";
+import { SiteShell } from "@/components/site-shell";
 import { buttonClass } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { CodeBlock } from "@/components/ui/code-block";
-import { Knot } from "@/components/ui/knot";
-import { ThreadLink } from "@/components/ui/thread";
-import { PLAN_CATALOG } from "@/lib/plans";
+import { tintOf } from "@/lib/hue";
 import { cn } from "@/lib/utils";
 
-const steps = [
-  { title: "Add your docs", text: "Upload PDFs, paste URLs or drop in text. Indexing takes seconds." },
-  { title: "Test in the playground", text: "Ask questions and inspect which passages were retrieved for each answer." },
-  { title: "Embed the widget", text: "Copy one script tag into your site. Watch conversations arrive in your inbox." },
-];
-
-const more = [
-  {
-    title: "Answers with receipts",
-    text: "Every reply cites the exact passage it came from, so your customers (and you) can trust it.",
-  },
-  {
-    title: "Tenant isolation by design",
-    text: "Projects, roles and scoped queries keep every customer's documents strictly separate.",
-  },
-  {
-    title: "Measured, not guessed",
-    text: "Built-in evals score retrieval hit-rate, answer quality and latency so you can tune with confidence.",
-  },
-];
-
-const underlined = "underline decoration-1 underline-offset-[5px] transition-colors";
+const CARD = "rounded-4xl bg-bg shadow-card";
+const HEADING = "title text-[clamp(1.875rem,3.6vw,3rem)] text-fg";
+const LEAD = "text-lg leading-relaxed text-fg-2";
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-full flex-col bg-frame">
-      <SiteHeader />
-
-      <main className="flex-1">
-        {/* Hero: the product's one promise, shown rather than described. */}
-        <section className="on-frame text-frame-fg">
-          <div className="mx-auto grid max-w-6xl items-center gap-x-10 gap-y-14 px-5 pb-24 pt-12 md:pt-16 lg:grid-cols-12 lg:pb-28">
-            <div className="lg:col-span-5">
-              <h1 className="display text-[clamp(2.75rem,5.6vw,4.5rem)]">Every answer shows its source.</h1>
-              <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-frame-fg-2">
-                Wisp turns your help center, PDFs and docs into a support chatbot for your website. It answers only from what you have written, points to the passage,
-                and hands over to a person when it should.
-              </p>
-              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Link href="/signup" className={buttonClass({ size: "lg", variant: "inverse" })}>
-                  Create your bot
-                </Link>
-                <Link href="/docs" className={cn(underlined, "text-[15px] font-[550] text-frame-fg decoration-frame-fg-3 hover:decoration-frame-fg")}>
-                  Read the API docs
-                </Link>
-              </div>
-              <p className="mt-6 text-sm text-frame-fg-3">Free plan, no credit card. Runs locally with Docker.</p>
+    <SiteShell page="home">
+      <main className="space-y-5">
+        <div id="start" className="space-y-5">
+          {/* The promise, with the cast behind it … */}
+          <section className="painted wallpaper relative overflow-hidden rounded-4xl px-6 pt-10 shadow-card sm:px-10 sm:pt-14 xl:px-14 xl:pb-16">
+            <h1 className="display max-w-[13ch] text-[clamp(3rem,7vw,6rem)]">Every answer shows its source.</h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl sm:leading-relaxed">
+              Wisp turns your help center, PDFs and docs into a support chatbot for your website. It answers only from what you have written, and brings in a person when it should.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link href="/signup" data-main-action className={buttonClass({ variant: "light", size: "lg" })}>
+                Create your chatbot
+              </Link>
+              <span className="text-base">Free to start, no card needed.</span>
             </div>
-
-            <HeroScene />
-          </div>
-        </section>
-
-        {/* How it works: a real sequence, so it is drawn as one thread with three knots. */}
-        <section id="how" className="scroll-mt-16 rounded-t-4xl bg-bg">
-          <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
-            <h2 className="title max-w-xl text-[clamp(1.875rem,3.4vw,2.75rem)] text-fg">Up and running in three steps</h2>
-            <ol className="mt-12 grid gap-y-10 md:grid-cols-3 md:gap-x-10">
-              {steps.map((s, i) => (
-                <li key={s.title} className="relative pl-11 md:pl-0">
-                  {/* the thread between this knot and the next: down the side on phones, across on wider screens */}
-                  {i < steps.length - 1 && (
-                    <>
-                      <span className="absolute left-[0.65rem] top-[1.375rem] h-[calc(100%+2.5rem-1.375rem)] w-[1.5px] bg-brand md:hidden" aria-hidden />
-                      <span className="absolute left-[1.375rem] top-[0.65rem] hidden h-[1.5px] w-[calc(100%+2.5rem-1.375rem)] bg-brand md:block" aria-hidden />
-                    </>
-                  )}
-                  <Knot tone="brand" filled={i === 0} className={cn("absolute left-0 top-0 md:relative", i !== 0 && "bg-bg")}>
-                    {i + 1}
-                  </Knot>
-                  <h3 className="text-xl font-[550] leading-snug tracking-[-0.01em] text-fg md:mt-5">{s.title}</h3>
-                  <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-fg-2">{s.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Features */}
-        <section id="features" className="scroll-mt-16 bg-surface">
-          <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
-            <div className="max-w-2xl">
-              <h2 className="title text-[clamp(1.875rem,3.4vw,2.75rem)] text-fg">Everything a support bot needs to be trusted</h2>
-              <p className="mt-4 text-lg leading-relaxed text-fg-2">
-                Not a chat demo: a multi-tenant product with ingestion jobs, retrieval you can inspect, an agent inbox, billing and an API.
-              </p>
-            </div>
-
-            <div className="mt-14 grid gap-6 lg:grid-cols-12">
-              {/* Handoff, shown the way the inbox shows it: the thread changes colour where a person takes over. */}
-              <article className="rounded-3xl bg-bg p-7 sm:p-9 lg:col-span-7">
-                <h3 className="text-xl font-[550] tracking-[-0.01em] text-fg">Human handoff built in</h3>
-                <p className="mt-2 max-w-md text-[15px] leading-relaxed text-fg-2">
-                  When the bot can&apos;t help or the customer asks for a person, the conversation lands in your inbox.
-                </p>
-                <ol className="thread mt-8">
-                  <li className="held-bot">
-                    <Knot tone="neutral" className="knot bg-bg">
-                      <UserRound className="size-3" strokeWidth={2.25} />
-                    </Knot>
-                    <HandoffLine who="Customer" tone="customer">
-                      I was charged twice this month. Can you fix that?
-                    </HandoffLine>
-                  </li>
-                  <li className="held-bot [--out:var(--human)]">
-                    <Knot tone="brand" filled className="knot">
-                      <Mark className="size-3.5" />
-                    </Knot>
-                    <HandoffLine who="Assistant" tone="bot">
-                      I&apos;ve asked a teammate to join. They&apos;ll reply right here.
-                    </HandoffLine>
-                  </li>
-                  <li className="held-human">
-                    <Knot tone="human" filled className="knot">
-                      <Headset className="size-3" strokeWidth={2.25} />
-                    </Knot>
-                    <HandoffLine who="Team member" tone="human">
-                      Hi, Ana here. I can see both charges and I&apos;ve refunded the second one.
-                    </HandoffLine>
-                  </li>
-                </ol>
-              </article>
-
-              <article className="rounded-3xl bg-bg p-7 sm:p-9 lg:col-span-5">
-                <h3 className="text-xl font-[550] tracking-[-0.01em] text-fg">Any source, one knowledge base</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-fg-2">
-                  PDFs, web pages, Google Docs or pasted text. A Go worker extracts, chunks and embeds everything into pgvector.
-                </p>
-                <ul className="mt-8 divide-y divide-line border-y border-line text-sm">
-                  {[
-                    { icon: FileText, name: "refund-policy.pdf", state: "ready" },
-                    { icon: Globe, name: "docs.acme.example/faq", state: "ready" },
-                    { icon: FileText, name: "onboarding-guide.pdf", state: "ready" },
-                    { icon: TextQuote, name: "Holiday support hours", state: "indexing" },
-                  ].map((s) => (
-                    <li key={s.name} className="flex items-center gap-3 py-3">
-                      <s.icon className="size-4 shrink-0 text-fg-3" strokeWidth={1.75} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate font-[550] text-fg">{s.name}</span>
-                      {s.state === "ready" ? (
-                        <Badge tone="ok" dot>
-                          Ready
-                        </Badge>
-                      ) : (
-                        <Badge tone="info" dot pulse>
-                          Indexing
-                        </Badge>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-
-              <article className="grid items-center gap-x-10 gap-y-6 rounded-3xl bg-bg p-7 sm:p-9 lg:col-span-12 lg:grid-cols-12">
-                <div className="lg:col-span-5">
-                  <h3 className="text-xl font-[550] tracking-[-0.01em] text-fg">One line to embed</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-fg-2">
-                    A single script tag adds the widget to any site. Server-to-server? Use the REST API with an API key.
-                  </p>
-                </div>
-                <CodeBlock className="lg:col-span-7" language="html" code={'<script src="https://your-wisp.app/widget.js" data-bot-key="wsp_pk_…" async></script>'} />
-              </article>
-            </div>
-
-            <div className="mt-14 grid gap-x-10 gap-y-8 md:grid-cols-3">
-              {more.map((f) => (
-                <div key={f.title} className="border-t border-line-strong pt-5">
-                  <h3 className="text-lg font-[550] tracking-[-0.01em] text-fg">{f.title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-fg-2">{f.text}</p>
-                </div>
+            <div className="-mx-2 mt-10 flex justify-end gap-3 sm:gap-4 xl:absolute xl:bottom-0 xl:right-10 xl:mt-0 2xl:right-14" aria-hidden>
+              {CAST.slice(1).map((look, i) => (
+                <span
+                  key={look.accentColor}
+                  className={cn("group -mb-5 block w-1/4 max-w-32 transition-transform duration-300 hover:-translate-y-2 xl:w-24 2xl:w-36 2xl:max-w-none", ["translate-y-2", "-translate-y-3", "translate-y-4", "-translate-y-1"][i])}
+                >
+                  <ChatbotPicture {...look} className="aspect-square size-auto w-full shadow-[0_0_0_4px_rgb(255_255_255/0.9)]" />
+                </span>
               ))}
             </div>
-          </div>
+          </section>
+
+          {/* … and right under it the proof. */}
+          <HeroScene />
+        </div>
+
+        <section id="how" className="scroll-mt-5 pt-10 lg:pt-14">
+          <h2 className={cn(HEADING, "max-w-3xl px-2")}>From a folder of documents to an answer on your site</h2>
+          <ol className="mt-7 grid gap-5 xl:grid-cols-3">
+            <Step n={1} title="Add what you've written" text="PDFs, web pages, Google Docs or pasted text. Each one is split into passages in a few seconds.">
+              <Sources />
+            </Step>
+            <Step n={2} title="Ask what customers ask" text="The playground shows what it read for every answer, what it used, and what it left out.">
+              <Evidence />
+            </Step>
+            <Step n={3} title="Put it on your website" text="One line of HTML. The chat takes your colour and picture, and follows your light or dark mode.">
+              <Snippet />
+            </Step>
+          </ol>
         </section>
 
-        {/* Pricing */}
-        <section id="pricing" className="scroll-mt-16 rounded-b-4xl bg-bg">
-          <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
-            <h2 className="title text-[clamp(1.875rem,3.4vw,2.75rem)] text-fg">Simple pricing</h2>
-            <p className="mt-3 text-lg text-fg-2">One plan per account, shared by all your projects. Start free, switch any time.</p>
-            <div className="mt-10 grid max-w-4xl gap-5 md:grid-cols-2">
-              <PlanCard plan="free" href="/signup" cta="Start free" />
-              <PlanCard plan="pro" href="/signup?plan=pro" cta="Choose Pro" highlighted />
+        {/* The handover, as the inbox shows it. */}
+        <section id="handover" className="scroll-mt-5 pt-10 lg:pt-14">
+          <div className="grid gap-x-12 gap-y-4 px-2 xl:grid-cols-2">
+            <h2 className={HEADING}>When it should be a person, it is</h2>
+            <p className={cn(LEAD, "xl:pt-1.5")}>
+              If your documents don&apos;t have the answer, or someone asks for a human, the conversation goes to your inbox and the team gets an email. Your reply appears in the same
+              chat. The assistant stays quiet until you hand it back.
+            </p>
+          </div>
+          <InboxScene />
+        </section>
+
+        {/* For whoever has to connect it. */}
+        <section id="api" className="scroll-mt-5 pt-10 lg:pt-14">
+          <div className={cn(CARD, "grid gap-x-12 gap-y-9 p-6 sm:p-10 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]")}>
+            <div>
+              <h2 className={HEADING}>Everything the chat does, your code can do</h2>
+              <p className={cn(LEAD, "mt-4")}>The chat is a client of a public API: ask a question, get the citations first, then the answer as it is written.</p>
+              <dl className="mt-7 space-y-3 text-base">
+                {[
+                  ["Chatbots are kept apart", "Every query is scoped to one chatbot, and people only get in by invite, with a role."],
+                  ["Quality is measured", "An eval suite scores retrieval, answers, handovers and speed against your own questions."],
+                  ["The chat is light", "20 KB without dependencies, isolated from your page's styles."],
+                ].map(([term, text]) => (
+                  <div key={term} className="rounded-2xl bg-surface-2 px-5 py-4">
+                    <dt className="font-[640] text-fg">{term}</dt>
+                    <dd className="mt-0.5 leading-relaxed text-fg-2">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="min-w-0 space-y-4">
+              <CodeBlock
+                language="bash"
+                title="Ask"
+                code={`curl -N https://your-wisp.app/api/v1/chat \\
+  -H "Authorization: Bearer wsp_sk_..." \\
+  -d '{"message":"Can I get a refund after 20 days?"}'`}
+              />
+              <CodeBlock
+                language="sse"
+                title="Answer"
+                code={`event: citations
+data: [{"sourceName":"refund-policy.pdf","page":2,"score":0.82}]
+
+event: delta
+data: {"text":"Yes. Annual plans are refunded in full "}
+
+event: delta
+data: {"text":"within 30 days of purchase [1]."}
+
+event: done
+data: {"messageId":"c91a..."}`}
+              />
             </div>
           </div>
         </section>
 
-        {/* Closing call, back on the frame so it runs into the footer. */}
-        <section className="on-frame text-frame-fg">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-end md:py-20">
-            <h2 className="display max-w-2xl text-[clamp(2.25rem,4.6vw,3.75rem)]">Put your documentation in front of your customers.</h2>
-            <Link href="/signup" className={buttonClass({ size: "lg", variant: "inverse" })}>
-              Create your bot
-            </Link>
-          </div>
+        <section id="pricing" className="scroll-mt-5 pt-10 lg:pt-14">
+          <h2 className={cn(HEADING, "px-2")}>One plan for all your chatbots</h2>
+          <PlanCards
+            className="mt-7"
+            actions={{
+              free: (
+                <Link href="/signup" className={buttonClass({ variant: "outline", size: "lg", className: "w-full" })}>
+                  Start free
+                </Link>
+              ),
+              pro: (
+                <Link href="/signup?plan=pro" className={buttonClass({ variant: "light", size: "lg", className: "w-full" })}>
+                  Choose Pro
+                </Link>
+              ),
+            }}
+          />
+          <p className="mt-5 px-2 text-base text-fg-2">Both come with the website chat, the playground, the inbox and the API.</p>
         </section>
       </main>
+    </SiteShell>
+  );
+}
 
-      <SiteFooter />
+/* ------------------------------------------------------------------ */
+/* Three steps                                                         */
+/* ------------------------------------------------------------------ */
+
+function Step({ n, title, text, children }: { n: number; title: string; text: string; children: React.ReactNode }) {
+  return (
+    <li className={cn(CARD, "flex flex-col overflow-hidden")}>
+      <div className="wallpaper inside flex h-60 flex-col justify-center overflow-hidden p-5 sm:p-6" aria-hidden>
+        {children}
+      </div>
+      <div className="p-6 sm:p-7">
+        <h3 className="title flex items-center gap-3 text-[1.375rem] text-fg">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-lg font-[700] text-brand-fg">{n}</span>
+          {title}
+        </h3>
+        <p className="mt-2.5 text-base leading-relaxed text-fg-2">{text}</p>
+      </div>
+    </li>
+  );
+}
+
+const TILE = "flex size-9 shrink-0 items-center justify-center rounded-[0.6875rem] text-white [&_svg]:size-[18px]";
+
+function Sources() {
+  const rows = [
+    { icon: <FileText strokeWidth={2.1} />, hue: 22, name: "refund-policy.pdf", passages: "3 passages" },
+    { icon: <Globe strokeWidth={2.1} />, hue: 240, name: "docs.acme.example", passages: "12 passages" },
+    { icon: <TextQuote strokeWidth={2.1} />, hue: 310, name: "Holiday hours", passages: null },
+  ];
+  return (
+    <ul className="space-y-2">
+      {rows.map((r) => (
+        <li key={r.name} className="flex items-center gap-3 rounded-2xl bg-bg p-2.5 pr-4 text-[15px] shadow-soft">
+          <span className={TILE} style={{ background: tintOf(r.hue) }}>
+            {r.icon}
+          </span>
+          <span className="min-w-0 flex-1 truncate font-[600] text-fg">{r.name}</span>
+          {r.passages ? (
+            <span className="shrink-0 text-sm text-fg-3">{r.passages}</span>
+          ) : (
+            <Badge tone="info" dot pulse plain className="text-sm">
+              Indexing
+            </Badge>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Evidence() {
+  const rows = [
+    { name: "refund-policy.pdf", score: 0.82, used: true },
+    { name: "Plans and pricing", score: 0.61, used: true },
+    { name: "Holiday hours", score: 0.17, used: false },
+  ];
+  return (
+    <ul className="space-y-2">
+      {rows.map((r, i) => (
+        <li key={r.name} className={cn("flex items-center gap-3 rounded-2xl bg-bg p-2.5 pr-4 text-[15px] shadow-soft", !r.used && "opacity-70")}>
+          <span className={cn(TILE, "font-[700]", r.used ? "bg-brand text-brand-fg" : "bg-surface-3 text-fg-2")}>{i + 1}</span>
+          <span className="min-w-0 flex-1">
+            <span className={cn("block truncate", r.used ? "font-[600] text-fg" : "text-fg-2")}>{r.name}</span>
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-3">
+              <span className={cn("block h-full rounded-full", r.used ? "bg-brand" : "bg-line-strong")} style={{ width: `${r.score * 100}%` }} />
+            </span>
+          </span>
+          <span className="shrink-0 text-sm tabular-nums text-fg-3">{r.used ? r.score : "not used"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Snippet() {
+  return (
+    <div className="relative -mb-6 flex flex-1 flex-col overflow-hidden rounded-t-2xl bg-bg shadow-card">
+      <div className="flex h-9 shrink-0 items-center gap-1.5 bg-surface-3 px-3.5">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="size-2 rounded-full bg-line-strong" />
+        ))}
+        <span className="ml-2 text-[13px] text-fg-3">www.acme.example</span>
+      </div>
+      <code className="m-3 block rounded-xl bg-code px-4 py-3 font-mono text-[12.5px] leading-6 text-code-fg [overflow-wrap:anywhere]">
+        <span className="tok-tag">&lt;script</span> <span className="tok-attr">src</span>=<span className="tok-str">&quot;…/widget.js&quot;</span>{" "}
+        <span className="tok-attr">data-bot-key</span>=<span className="tok-str">&quot;wsp_pk_…&quot;</span>
+        <span className="tok-tag">&gt;&lt;/script&gt;</span>
+      </code>
+      <span className="absolute bottom-5 right-4 flex size-14 items-center justify-center rounded-full bg-card text-white shadow-pop">
+        <MessageSquare className="size-6" strokeWidth={2} />
+      </span>
     </div>
   );
 }
 
-function HandoffLine({ who, tone, children }: { who: string; tone: "customer" | "bot" | "human"; children: React.ReactNode }) {
-  return (
-    <>
-      <div className={cn("mb-1.5 text-[13px] font-semibold", tone === "human" ? "text-human-text" : tone === "bot" ? "text-brand-text" : "text-fg")}>{who}</div>
-      <div className={cn("w-fit rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed text-fg", tone === "human" ? "bg-human-soft" : tone === "bot" ? "bg-brand-soft" : "bg-surface")}>
-        {children}
-      </div>
-    </>
-  );
-}
+/* ------------------------------------------------------------------ */
+/* The inbox                                                           */
+/* ------------------------------------------------------------------ */
 
-function PlanCard({ plan, href, cta, highlighted }: { plan: "free" | "pro"; href: string; cta: string; highlighted?: boolean }) {
-  const p = PLAN_CATALOG[plan];
+const CONVERSATIONS = [
+  { title: "Can you move my account?", last: "Thank you, that was quick!", at: "2m", status: "handoff", current: true },
+  { title: "Do you offer a student discount?", last: "Assistant: That isn't in what I know", at: "9m", status: "handoff" },
+  { title: "How do I add a second domain?", last: "Assistant: Open Settings, then Domains", at: "21m", status: "open" },
+  { title: "Where do I find my invoices?", last: "Assistant: Under Billing", at: "1h", status: "open" },
+  { title: "Can I change the region later?", last: "Got it, thanks", at: "3h", status: "closed" },
+];
+
+function InboxScene() {
+  const me = CONVERSATIONS[0].title;
   return (
-    <div className={cn("flex flex-col rounded-3xl p-8", highlighted ? "on-frame bg-frame text-frame-fg" : "border border-line bg-surface text-fg")}>
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-lg font-[550]">{p.name}</h3>
-        {highlighted && <span className="rounded-full bg-frame-2 px-3 py-1 text-xs font-[550] text-frame-accent">Popular</span>}
-      </div>
-      <div className="mt-5 flex items-baseline gap-1.5">
-        <span className="text-[3.5rem] font-light leading-none tracking-[-0.035em] tabular-nums">${p.priceMonthly}</span>
-        {p.priceMonthly > 0 && <span className={cn("text-base", highlighted ? "text-frame-fg-2" : "text-fg-3")}>/mo</span>}
-      </div>
-      <p className={cn("mt-3 text-[15px]", highlighted ? "text-frame-fg-2" : "text-fg-3")}>{p.tagline}</p>
-      <ul className={cn("mt-7 flex-1 space-y-3 border-t pt-6 text-[15px]", highlighted ? "border-frame-line text-frame-fg-2" : "border-line text-fg-2")}>
-        {p.features.map((f) => (
-          <li key={f} className="flex items-start gap-2.5">
-            <Check className={cn("mt-1 size-4 shrink-0", highlighted ? "text-frame-accent" : "text-brand-text")} strokeWidth={2.25} aria-hidden /> {f}
+    <div className="mt-7 grid gap-4 xl:grid-cols-[23rem_minmax(0,1fr)]" aria-hidden>
+      <ul className={cn(CARD, "hidden space-y-0.5 p-2 xl:block")}>
+        {CONVERSATIONS.map((c) => (
+          <li key={c.title} className={cn("flex items-center gap-3.5 rounded-2xl px-3 py-2.5", c.current ? "bg-brand text-brand-fg shadow-soft" : "text-fg")}>
+            <CustomerAvatar seed={c.title} channel="widget" status={c.status} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-3">
+                <span className={cn("min-w-0 flex-1 truncate text-base", c.status === "closed" ? "font-[480]" : "font-[600]")}>{c.title}</span>
+                <span className={cn("shrink-0 text-[13px] tabular-nums", c.current ? "text-brand-fg/90" : "text-fg-3")}>{c.at}</span>
+              </span>
+              <span className={cn("mt-0.5 line-clamp-1 text-[15px]", c.current ? "text-brand-fg/90" : "text-fg-3")}>{c.last}</span>
+            </span>
           </li>
         ))}
       </ul>
-      <Link href={href} className={buttonClass({ variant: highlighted ? "inverse" : "outline", size: "lg", className: "mt-8 w-full" })}>
-        {cta}
-      </Link>
+      <div className="wallpaper inside overflow-hidden rounded-4xl shadow-card">
+        <div className="space-y-4 px-4 py-7 sm:px-7">
+          <Line picture={<CustomerAvatar seed={me} channel="widget" className="size-9" />}>I lost my old email address. Can you move my account to a new one?</Line>
+          <Line right picture={<ChatbotPicture {...ACME} className="size-9 shadow-soft" />} className="bg-bubble text-bubble-fg">
+            I can&apos;t change that myself, so I&apos;ve asked a teammate to join. They&apos;ll reply right here.
+          </Line>
+          <p className="mx-auto w-fit rounded-full bg-human px-4 py-1.5 text-[15px] font-[600] text-human-fg shadow-soft">Ana took over</p>
+          <Line
+            right
+            picture={
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-human text-human-fg shadow-soft">
+                <Headset className="size-[18px]" strokeWidth={2.25} />
+              </span>
+            }
+            className="bg-human-soft"
+          >
+            Hi! Done. Open the link we just sent to the new address and you&apos;re set.
+          </Line>
+          <Line picture={<CustomerAvatar seed={me} channel="widget" className="size-9" />}>Thank you, that was quick!</Line>
+        </div>
+        <div className="flex items-center gap-2.5 border-t border-line bg-bg p-3.5">
+          <span className="flex h-12 flex-1 items-center rounded-xl border-[1.5px] border-field bg-surface px-4 text-base text-fg-4">Write a reply</span>
+          <span className="flex size-12 items-center justify-center rounded-xl bg-human text-human-fg shadow-soft">
+            <ArrowUp className="size-5" strokeWidth={2.25} />
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
 
-/**
- * The opening scene. A customer asks, the assistant answers, and a thread is
- * drawn from the answer to the sentence in the document it came from.
- * Plays once on load; with reduced motion everything is simply there.
- */
-function HeroScene() {
+function Line({ picture, right = false, className, children }: { picture: React.ReactNode; right?: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <div className="relative mx-auto grid w-full max-w-[26rem] gap-y-10 sm:max-w-none sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-20 lg:col-span-7">
-      <ThreadLink from='[data-scene="answer"]' to='[data-scene="passage"]' animate delay={1.9} className="hidden text-frame-accent sm:block" />
-      <ThreadLink from='[data-scene="answer-below"]' to='[data-scene="passage-above"]' animate delay={1.9} className="text-frame-accent sm:hidden" />
-
-      {/* The widget, as a visitor sees it */}
-      <div className="on-stage relative rounded-3xl bg-surface text-fg sm:translate-y-6">
-        <div className="flex items-center gap-3 rounded-t-3xl bg-brand-500 px-4 py-3.5 text-white">
-          <span className="flex size-9 items-center justify-center rounded-full bg-white/20">
-            <Mark className="size-5" />
-          </span>
-          <div>
-            <div className="text-[15px] font-semibold leading-tight">Acme Assistant</div>
-            <div className="text-xs text-white/80">Online</div>
-          </div>
-        </div>
-        <div className="space-y-3 px-4 py-4 text-sm">
-          <div className="scene-step flex justify-end" style={{ "--at": "0.35s" } as React.CSSProperties}>
-            <div className="rounded-3xl rounded-br-lg bg-brand-500 px-3.5 py-2 text-white">Can I get a refund after 20 days?</div>
-          </div>
-          <div className="scene-step w-fit max-w-[94%]" style={{ "--at": "1.05s" } as React.CSSProperties}>
-            <div className="rounded-3xl rounded-bl-lg bg-surface-2 px-3.5 py-2.5 leading-relaxed">
-              Annual plans can be refunded in full within <strong className="font-[650]">30 days</strong> of purchase{" "}
-              <span className="cite">
-                <i>[</i>1<i>]</i>
-              </span>
-              . Monthly plans within 14 days.
-            </div>
-            <div className="mt-2 flex items-center gap-1.5 pl-1 text-[13px] text-fg-2">
-              <Knot tone="brand" filled className="size-5 text-[10px]">
-                1
-              </Knot>
-              refund-policy.pdf, p. 2
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 border-t border-line px-3 py-3">
-          <div className="flex h-10 flex-1 items-center rounded-full border border-line-strong px-4 text-sm text-fg-4">Write a message…</div>
-          <span className="flex size-10 items-center justify-center rounded-full bg-brand-500 text-white">
-            <ArrowUp className="size-5" />
-          </span>
-        </div>
-        {/* where the thread leaves the widget */}
-        <span data-scene="answer" className="absolute -right-1.5 top-[57%] hidden size-3 rounded-full border-[1.5px] border-frame-accent bg-frame sm:block" aria-hidden />
-        <span data-scene="answer-below" className="absolute -bottom-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full border-[1.5px] border-frame-accent bg-frame sm:hidden" aria-hidden />
-      </div>
-
-      {/* The page it was answered from, on top of the rest of the file */}
-      <div className="relative isolate sm:-translate-y-6">
-        <span className="absolute inset-0 -z-10 translate-x-2.5 translate-y-2.5 rotate-[2.5deg] rounded-2xl bg-frame-3" aria-hidden />
-        <figure className="on-stage relative rounded-2xl bg-surface px-6 pb-7 pt-5 text-fg">
-          <figcaption className="flex items-center justify-between gap-3 border-b border-line pb-3 text-[13px] text-fg-3">
-            <span className="flex min-w-0 items-center gap-2 font-[550] text-fg-2">
-              <FileText className="size-4 shrink-0" strokeWidth={1.75} aria-hidden /> <span className="truncate">refund-policy.pdf</span>
-            </span>
-            <span className="shrink-0">page 2</span>
-          </figcaption>
-          <div className="passage mt-4 space-y-3 text-[0.9375rem]">
-            <p className="font-semibold">Refund policy</p>
-            <p className="relative">
-              <span className="mark-sweep" style={{ "--at": "2.75s" } as React.CSSProperties}>
-                Annual plans can be refunded in full within 30 days of purchase.
-              </span>{" "}
-              Monthly plans can be refunded within 14 days.
-              {/* where the thread arrives */}
-              <span data-scene="passage" className="absolute -left-[30px] top-5 hidden size-3 rounded-full border-[1.5px] border-frame-accent bg-frame sm:block" aria-hidden />
-            </p>
-            <p className="text-fg-3">Refunds are issued to the original payment method and usually appear within 5 to 7 business days.</p>
-          </div>
-          <span data-scene="passage-above" className="absolute -top-1.5 left-1/2 size-3 -translate-x-1/2 rounded-full border-[1.5px] border-frame-accent bg-frame sm:hidden" aria-hidden />
-        </figure>
-      </div>
+    <div className={cn("flex items-end gap-2.5", right && "flex-row-reverse")}>
+      {picture}
+      <p className={cn("max-w-[34rem] rounded-3xl px-[1.125rem] py-2.5 text-base leading-relaxed text-fg shadow-soft", right ? "rounded-br-md" : "rounded-bl-md bg-bg", className)}>{children}</p>
     </div>
   );
 }

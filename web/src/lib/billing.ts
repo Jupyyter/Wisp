@@ -7,9 +7,9 @@ import { atLimit, PLAN_CATALOG, toPlanId, type Limits, type PlanId } from "@/lib
 
 /**
  * Billing belongs to accounts. A person subscribes (Free or Pro) and every
- * project they own draws on that one subscription: its messages, sources and
- * team members count against the owner's limits, whoever on the team did the
- * work. The rows live in `billing_accounts`; no row means Free.
+ * chatbot they own draws on that one subscription: its messages, sources and
+ * managers count against the owner's limits, whoever did the work. The rows
+ * live in `billing_accounts`; no row means Free.
  */
 
 /* ------------------------------------------------------------------ */
@@ -77,12 +77,12 @@ export async function planOf(userId: string): Promise<PlanId> {
   return toPlanId(row?.plan);
 }
 
-/** The owner of a project (whose plan the project uses). */
-export async function ownerOf(workspaceId: string): Promise<string | null> {
+/** The owner of a chatbot (whose plan it uses). */
+export async function ownerOf(chatbotId: string): Promise<string | null> {
   const [row] = await db
-    .select({ userId: schema.memberships.userId })
-    .from(schema.memberships)
-    .where(and(eq(schema.memberships.workspaceId, workspaceId), eq(schema.memberships.role, "owner")))
+    .select({ userId: schema.managers.userId })
+    .from(schema.managers)
+    .where(and(eq(schema.managers.chatbotId, chatbotId), eq(schema.managers.role, "owner")))
     .limit(1);
   return row?.userId ?? null;
 }
@@ -93,111 +93,102 @@ export async function ownerOf(workspaceId: string): Promise<string | null> {
 
 export type Usage = Record<keyof Limits, number>;
 
-async function ownedProjectIds(userId: string) {
+async function ownedChatbotIds(userId: string) {
   const rows = await db
-    .select({ id: schema.memberships.workspaceId })
-    .from(schema.memberships)
-    .where(and(eq(schema.memberships.userId, userId), eq(schema.memberships.role, "owner")));
+    .select({ id: schema.managers.chatbotId })
+    .from(schema.managers)
+    .where(and(eq(schema.managers.userId, userId), eq(schema.managers.role, "owner")));
   return rows.map((r) => r.id);
 }
 
 const thisMonth = dsql`date_trunc('month', now())`;
 
-/** Everything the account's projects use right now, added up. */
+/** Everything the account's chatbots use right now, added up. */
 export async function accountUsage(userId: string): Promise<Usage> {
-  const ids = await ownedProjectIds(userId);
-  if (ids.length === 0) return { projects: 0, sources: 0, messagesPerMonth: 0, teamMembers: 0 };
-  const [[sources], [messages], [members]] = await Promise.all([
-    db.select({ n: count() }).from(schema.sources).where(inArray(schema.sources.workspaceId, ids)),
+  const ids = await ownedChatbotIds(userId);
+  if (ids.length === 0) return { chatbots: 0, sources: 0, messagesPerMonth: 0, managers: 0 };
+  const [[sources], [messages], [managers]] = await Promise.all([
+    db.select({ n: count() }).from(schema.sources).where(inArray(schema.sources.chatbotId, ids)),
     db
       .select({ n: count() })
       .from(schema.messages)
       .innerJoin(schema.conversations, eq(schema.conversations.id, schema.messages.conversationId))
-      .where(and(inArray(schema.conversations.workspaceId, ids), eq(schema.messages.role, "user"), gte(schema.messages.createdAt, thisMonth))),
+      .where(and(inArray(schema.conversations.chatbotId, ids), eq(schema.messages.role, "user"), gte(schema.messages.createdAt, thisMonth))),
     db
-      .select({ n: countDistinct(schema.memberships.userId) })
-      .from(schema.memberships)
-      .where(and(inArray(schema.memberships.workspaceId, ids), ne(schema.memberships.userId, userId))),
+      .select({ n: countDistinct(schema.managers.userId) })
+      .from(schema.managers)
+      .where(and(inArray(schema.managers.chatbotId, ids), ne(schema.managers.userId, userId))),
   ]);
-  return { projects: ids.length, sources: Number(sources.n), messagesPerMonth: Number(messages.n), teamMembers: Number(members.n) };
+  return { chatbots: ids.length, sources: Number(sources.n), messagesPerMonth: Number(messages.n), managers: Number(managers.n) };
 }
 
-export type ProjectUsage = { id: string; name: string; image: string | null; accentColor: string; messages: number; sources: number; members: number };
+export type ChatbotUsage = { id: string; name: string; image: string | null; face: number; accentColor: string; messages: number; sources: number; managers: number };
 
-/** The same figures per owned project, busiest first (for the Usage tab). */
-export async function usageByProject(userId: string): Promise<ProjectUsage[]> {
-  const rows = await db.execute<{ id: string; name: string; image: string | null; accent: string | null; messages: number; sources: number; members: number }>(dsql`
-    select w.id, w.name, w.image, b.accent_color as accent,
-      (select count(*)::int from ${schema.messages} m join ${schema.conversations} c on c.id = m.conversation_id
-         where c.workspace_id = w.id and m.role = 'user' and m.created_at >= ${thisMonth}) as messages,
-      (select count(*)::int from ${schema.sources} s where s.workspace_id = w.id) as sources,
-      (select count(*)::int from ${schema.memberships} o where o.workspace_id = w.id and o.user_id <> ${userId}) as members
-    from ${schema.workspaces} w
-    join ${schema.memberships} mm on mm.workspace_id = w.id and mm.user_id = ${userId} and mm.role = 'owner'
-    left join ${schema.bots} b on b.workspace_id = w.id
-    order by messages desc, w.created_at`);
-  return rows.rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    image: r.image ?? null,
-    accentColor: r.accent ?? "#6d5dfc",
-    messages: Number(r.messages),
-    sources: Number(r.sources),
-    members: Number(r.members),
-  }));
+/** The same figures per owned chatbot, busiest first (for the Usage tab). */
+export async function usageByChatbot(userId: string): Promise<ChatbotUsage[]> {
+  const { rows } = await db.execute<{ id: string; name: string; image: string | null; face: number; accent: string; messages: number; sources: number; managers: number }>(dsql`
+    select c.id, c.name, c.image, c.face, c.accent_color as accent,
+      (select count(*)::int from ${schema.messages} m join ${schema.conversations} k on k.id = m.conversation_id
+         where k.chatbot_id = c.id and m.role = 'user' and m.created_at >= ${thisMonth}) as messages,
+      (select count(*)::int from ${schema.sources} s where s.chatbot_id = c.id) as sources,
+      (select count(*)::int from ${schema.managers} o where o.chatbot_id = c.id and o.user_id <> ${userId}) as managers
+    from ${schema.chatbots} c
+    join ${schema.managers} me on me.chatbot_id = c.id and me.user_id = ${userId} and me.role = 'owner'
+    order by messages desc, c.created_at`);
+  return rows.map(({ accent, ...r }) => ({ ...r, accentColor: accent }));
 }
 
 const fmt = (v: number) => v.toLocaleString("en-US");
 
 /*
  * Limit messages. A plan is private to the person who pays for it: the owner
- * reads which plan and which limit was reached; everyone else in the project
- * only learns that the project can't take more and that the owner can sort it
+ * reads which plan and which limit was reached; everyone else who manages the
+ * chatbot only learns that it can't take more and that the owner can sort it
  * out — never the owner's plan or its numbers.
  */
 
-/** Null when the project's owner has room for another source, else why not (worded for `viewerId`). */
-export async function checkSourceQuota(workspaceId: string, viewerId?: string | null) {
-  const owner = await ownerOf(workspaceId);
+/** Null when the chatbot's owner has room for another source, else why not (worded for `viewerId`). */
+export async function checkSourceQuota(chatbotId: string, viewerId?: string | null) {
+  const owner = await ownerOf(chatbotId);
   if (!owner) return null;
   const plan = PLAN_CATALOG[await planOf(owner)];
   const { sources } = await accountUsage(owner);
   if (!atLimit(sources, plan.limits.sources)) return null;
   return viewerId === owner
-    ? `Your ${plan.name} plan allows ${fmt(plan.limits.sources ?? 0)} sources across your projects, and they are all used. Remove some, or change your plan under Your account → Billing.`
-    : "This project can't take more sources right now. Remove some, or ask the project's owner to make room.";
+    ? `Your ${plan.name} plan allows ${fmt(plan.limits.sources ?? 0)} sources across your chatbots, and they are all used. Remove some, or change your plan under Your account → Billing.`
+    : "This chatbot can't take more sources right now. Remove some, or ask its owner to make room.";
 }
 
-/** Null when the project's owner still has messages left this month, else why not (worded for `viewerId`). */
-export async function checkMessageQuota(workspaceId: string, viewerId?: string | null) {
-  const owner = await ownerOf(workspaceId);
+/** Null when the chatbot's owner still has messages left this month, else why not (worded for `viewerId`). */
+export async function checkMessageQuota(chatbotId: string, viewerId?: string | null) {
+  const owner = await ownerOf(chatbotId);
   if (!owner) return null;
   const plan = PLAN_CATALOG[await planOf(owner)];
   const { messagesPerMonth } = await accountUsage(owner);
   if (!atLimit(messagesPerMonth, plan.limits.messagesPerMonth)) return null;
   return viewerId === owner
     ? `Your ${plan.name} plan reached its limit of ${fmt(plan.limits.messagesPerMonth ?? 0)} messages this month. Change your plan under Your account → Billing, or wait for the 1st.`
-    : "This project has used all of its messages for this month. Ask the project's owner, or wait for the 1st.";
+    : "This chatbot has used all of its messages for this month. Ask its owner, or wait for the 1st.";
 }
 
 /**
- * Null when the account may own one more project, else why not. `whose` is
+ * Null when the account may own one more chatbot, else why not. `whose` is
  * the name to use when the account isn't the reader's own (transferring a
- * project to someone): then the message doesn't reveal that person's plan.
+ * chatbot to someone): then the message doesn't reveal that person's plan.
  */
-export async function checkProjectQuota(userId: string, whose: "you" | string = "you") {
+export async function checkChatbotQuota(userId: string, whose: "you" | string = "you") {
   const plan = PLAN_CATALOG[await planOf(userId)];
-  const owned = (await ownedProjectIds(userId)).length;
-  if (!atLimit(owned, plan.limits.projects)) return null;
+  const owned = (await ownedChatbotIds(userId)).length;
+  if (!atLimit(owned, plan.limits.chatbots)) return null;
   return whose === "you"
-    ? `Your ${plan.name} plan allows ${plan.limits.projects} projects and you already own ${owned}. Change your plan (Your account → Billing) or delete one you no longer need.`
-    : `${whose} can't take on another project right now.`;
+    ? `Your ${plan.name} plan allows ${plan.limits.chatbots} chatbots and you already own ${owned}. Change your plan (Your account → Billing) or delete one you no longer need.`
+    : `${whose} can't take on another chatbot right now.`;
 }
 
 /**
- * Null when one more person may join the owner's projects, else why not
- * (worded for `viewer`). Someone who is already in another of the owner's
- * projects (`joining`) takes no new place. Pass `tx` to count inside a
+ * Null when one more person may join the owner's chatbots, else why not
+ * (worded for `viewer`). Someone who already manages another of the owner's
+ * chatbots (`joining`) takes no new place. Pass `tx` to count inside a
  * transaction.
  */
 export async function checkSeatQuota(
@@ -205,23 +196,23 @@ export async function checkSeatQuota(
   { joining, viewer, tx = db }: { joining?: string; viewer?: string | null; tx?: Pick<typeof db, "select" | "selectDistinct"> } = {},
 ) {
   const plan = PLAN_CATALOG[await planOf(ownerId)];
-  const limit = plan.limits.teamMembers;
+  const limit = plan.limits.managers;
   if (limit === null) return null;
   const owned = await tx
-    .select({ id: schema.memberships.workspaceId })
-    .from(schema.memberships)
-    .where(and(eq(schema.memberships.userId, ownerId), eq(schema.memberships.role, "owner")));
+    .select({ id: schema.managers.chatbotId })
+    .from(schema.managers)
+    .where(and(eq(schema.managers.userId, ownerId), eq(schema.managers.role, "owner")));
   const ids = owned.map((r) => r.id);
   if (ids.length === 0) return null;
   const people = await tx
-    .selectDistinct({ userId: schema.memberships.userId })
-    .from(schema.memberships)
-    .where(and(inArray(schema.memberships.workspaceId, ids), ne(schema.memberships.userId, ownerId)));
+    .selectDistinct({ userId: schema.managers.userId })
+    .from(schema.managers)
+    .where(and(inArray(schema.managers.chatbotId, ids), ne(schema.managers.userId, ownerId)));
   if (joining && people.some((p) => p.userId === joining)) return null;
   if (people.length < limit) return null;
   return viewer === ownerId
-    ? `Your ${plan.name} plan allows ${limit} team members across your projects, and all places are taken. Change your plan under Your account → Billing to invite more people.`
-    : "This project can't take more people right now. The project's owner can make room.";
+    ? `Your ${plan.name} plan allows ${limit} managers besides you, and all places are taken. Change your plan under Your account → Billing to invite more people.`
+    : "This chatbot can't take more managers right now. Its owner can make room.";
 }
 
 /* ------------------------------------------------------------------ */
@@ -763,7 +754,7 @@ export async function changePlan(payer: Payer, target: PlanId): Promise<PlanChan
     }
     if (mode === "demo") {
       await setLocally("pro", "demo");
-      return { ok: true, kind: "changed", plan: "pro", message: "Switched to Pro. Demo billing — nothing was charged." };
+      return { ok: true, kind: "changed", plan: "pro", message: "Switched to Pro. This is demo billing, so nothing was charged." };
     }
     return { ok: false, error: NOT_CONNECTED };
   }

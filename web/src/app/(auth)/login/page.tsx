@@ -9,8 +9,7 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function LoginPage() {
   return (
     <>
-      <h1 className="title text-[1.75rem] text-fg">Welcome back</h1>
-      <p className="mb-7 mt-2 text-[15px] leading-relaxed text-fg-3">Sign in to get back to your projects.</p>
+      <h1 className="title mb-7 text-[2rem] text-fg">Sign in to Wisp</h1>
       {/* Which Google/GitHub buttons to show depends on .env, read when the page is requested. */}
       <Suspense fallback={<AuthForm mode="login" />}>
         <LoginForm />

@@ -1,7 +1,7 @@
 import path from "node:path";
 import { env } from "@/lib/env";
 
-/** Pictures uploaded to this server (people and projects) are stored in UPLOAD_DIR/avatars and served from here. */
+/** Pictures uploaded to this server (people and chatbots) are stored in UPLOAD_DIR/avatars and served from here. */
 export const AVATAR_PREFIX = "/api/avatars/";
 
 export const AVATAR_NAME = /^[a-z0-9]{16,40}\.(png|jpg|webp)$/;

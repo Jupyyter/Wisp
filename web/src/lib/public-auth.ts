@@ -3,8 +3,7 @@ import { db, schema } from "@/lib/db";
 import { hashApiKey } from "@/lib/ids";
 
 export type PublicContext = {
-  bot: typeof schema.bots.$inferSelect;
-  workspaceId: string;
+  chatbot: schema.Chatbot;
   via: "public-key" | "api-key";
 };
 
@@ -20,8 +19,8 @@ export async function resolvePublicContext(req: Request): Promise<PublicContext 
     if (key.startsWith("wsp_sk_")) {
       const row = await db.query.apiKeys.findFirst({ where: eq(schema.apiKeys.keyHash, hashApiKey(key)) });
       if (!row) return null;
-      const bot = await db.query.bots.findFirst({ where: eq(schema.bots.workspaceId, row.workspaceId) });
-      if (!bot) return null;
+      const chatbot = await db.query.chatbots.findFirst({ where: eq(schema.chatbots.id, row.chatbotId) });
+      if (!chatbot) return null;
       void db
         .update(schema.apiKeys)
         .set({ lastUsedAt: new Date() })
@@ -30,22 +29,21 @@ export async function resolvePublicContext(req: Request): Promise<PublicContext 
           () => {},
           () => {},
         );
-      return { bot, workspaceId: row.workspaceId, via: "api-key" };
+      return { chatbot, via: "api-key" };
     }
   }
 
   const pk = req.headers.get("x-bot-key") ?? new URL(req.url).searchParams.get("key") ?? "";
   if (pk.startsWith("wsp_pk_")) {
-    const bot = await db.query.bots.findFirst({ where: eq(schema.bots.publicKey, pk) });
-    if (!bot) return null;
-    return { bot, workspaceId: bot.workspaceId, via: "public-key" };
+    const chatbot = await db.query.chatbots.findFirst({ where: eq(schema.chatbots.publicKey, pk) });
+    return chatbot ? { chatbot, via: "public-key" } : null;
   }
   return null;
 }
 
 /** CORS headers for the public API (the widget runs on customers' domains). */
-export function corsHeaders(origin: string | null, bot?: typeof schema.bots.$inferSelect) {
-  const allowed = bot?.allowedOrigins
+export function corsHeaders(origin: string | null, chatbot?: schema.Chatbot) {
+  const allowed = chatbot?.allowedOrigins
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
