@@ -5,7 +5,7 @@ import { MailCheck } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { SOCIAL_LABEL, SocialButtons, type SocialProviderId } from "@/components/social-buttons";
 import { authClient } from "@/lib/auth-client";
-import { isSafeNext, reloadTo } from "@/lib/navigation";
+import { isSafeNext, landing, reloadTo } from "@/lib/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Notice } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
@@ -52,6 +52,7 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
   const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
   /** Address a confirmation link was just sent to (after sign-up). */
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const target = landing(nextParam, plan);
 
   useEffect(() => {
     if (mode !== "login") return;
@@ -84,7 +85,6 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
     const password = String(form.get("password") ?? "");
     const name = String(form.get("name") ?? "").trim();
 
-    const target = landing();
     // Where the confirmation link in the email leads once it has been opened.
     const callbackURL = confirmUrl(target);
 
@@ -118,17 +118,9 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
     reloadTo(target);
   }
 
-  /** Where to go once signed in: back to the invite (or page) that sent the person here, else into the app. */
-  function landing() {
-    if (nextParam) return nextParam;
-    // Someone who picked Pro on the pricing page lands on the Billing tab of the account popup, with Pro ready to confirm.
-    if (mode === "signup" && plan === "pro") return "/app?account=billing&plan=pro";
-    return "/app";
-  }
-
   const joining = nextParam?.startsWith("/invite/") ?? false;
 
-  if (sentTo) return <CheckInbox email={sentTo} callbackURL={confirmUrl(landing())} joining={joining} onBack={() => setSentTo(null)} />;
+  if (sentTo) return <CheckInbox email={sentTo} callbackURL={confirmUrl(target)} joining={joining} onBack={() => setSentTo(null)} />;
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
@@ -147,8 +139,8 @@ export function AuthForm({ mode, plan = "free", providers = [] }: { mode: "login
       <SocialButtons
         providers={providers}
         // The next page is read in the browser; Google and GitHub accounts arrive already confirmed.
-        callbackURL={landing()}
-        newUserCallbackURL={nextParam ?? (plan === "pro" ? "/app?account=billing&plan=pro" : "/app")}
+        callbackURL={target}
+        newUserCallbackURL={target}
         errorPath={mode === "signup" ? "/signup" : "/login"}
         disabled={loading}
         onError={setError}

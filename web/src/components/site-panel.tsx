@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import { Code, CodeXml, CreditCard, Headset, House, LogIn, Route } from "lucide-react";
+import { UserMenu } from "@/components/app/user-menu";
+import { ChatbotsIcon } from "@/components/chatbot-picture";
 import { Logo } from "@/components/logo";
 import { buttonClass } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { DOCS_SECTIONS } from "@/lib/docs-sections";
+import type { Person } from "@/lib/person";
 import { cn } from "@/lib/utils";
 
 export type SitePage = "home" | "docs" | "none";
@@ -70,15 +73,81 @@ const HOME_IDS = HOME_SECTIONS.map((s) => s.id);
 const DOCS_IDS = DOCS_SECTIONS.map(([id]) => id);
 const NO_IDS: string[] = [];
 
+/**
+ * Who is signed in, null for a visitor. It is known a moment after the page is
+ * there, so what depends on it waits behind a Suspense boundary that stays
+ * empty: "Sign in" must not show, however briefly, to someone who already is.
+ */
+type WhoIsIt = { person: Promise<Person | null> };
+
+/** The main button on the panel: back to the dashboard, or for a visitor what the page offers. */
+function MainAction({ person, offer }: WhoIsIt & { offer: boolean }) {
+  const signedIn = use(person) !== null;
+  if (!signedIn && !offer) return null;
+  return (
+    <Link href={signedIn ? "/app" : "/signup"} className={buttonClass({ variant: "light", className: "mb-2 h-12 animate-fade-in" })}>
+      {signedIn ? "Go to my chatbots" : "Create your chatbot"}
+    </Link>
+  );
+}
+
+/** The foot of the panel: the person's own menu, as in the dashboard. */
+function PanelAccount({ person }: WhoIsIt) {
+  const user = use(person);
+  if (user) return <UserMenu {...user} variant="panel" away />;
+  return (
+    <Link href="/login" className={cn(ROW, "h-11 flex-1 font-[580] text-frame-fg hover:bg-white/15")}>
+      <LogIn className="size-5 shrink-0" strokeWidth={2} aria-hidden /> Sign in
+    </Link>
+  );
+}
+
+/** Phones: the same menu at the top of the screen, as in the dashboard. A visitor signs in from the bar at the bottom. */
+export function SiteAccount({ person }: WhoIsIt) {
+  return (
+    <Suspense fallback={null}>
+      <RoundAccount person={person} />
+    </Suspense>
+  );
+}
+
+function RoundAccount({ person }: WhoIsIt) {
+  const user = use(person);
+  return user && <UserMenu {...user} variant="round" away />;
+}
+
+/** One place in the phone's bar. */
+function Tab({ href, label, icon, current }: { href: string; label: string; icon: React.ReactNode; current?: "page" | "location" }) {
+  return (
+    <Link
+      href={href}
+      aria-current={current}
+      className={cn("flex h-[3.25rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] leading-none transition-colors", current ? ON : "font-[480] text-frame-fg-2")}
+    >
+      {icon}
+      {label}
+    </Link>
+  );
+}
+
+function AccountTab({ person }: WhoIsIt) {
+  return use(person) ? (
+    <Tab href="/app" label="Chatbots" icon={<ChatbotsIcon />} />
+  ) : (
+    <Tab href="/login" label="Sign in" icon={<LogIn className="size-5" strokeWidth={2} aria-hidden />} />
+  );
+}
+
 /** The menu of the public pages. It says which section is on screen; in the API reference its sections are a folder, like a chatbot's pages are in the dashboard. */
-export function SitePanel({ page }: { page: SitePage }) {
+export function SitePanel({ page, person }: { page: SitePage } & WhoIsIt) {
   const section = useSection(page === "home" ? HOME_IDS : page === "docs" ? DOCS_IDS : NO_IDS);
   const offer = useMainActionGone(page);
   const home = page === "home";
 
   return (
     <>
-      <aside className="on-frame wallpaper sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-60 shrink-0 flex-col rounded-4xl bg-frame p-3 text-frame-fg shadow-card lg:flex xl:w-[17.5rem]">
+      {/* While the person's menu is open the panel lies above the page: on narrow windows the menu is wider than the panel. */}
+      <aside className="on-frame wallpaper sticky top-5 hidden h-[calc(100dvh-2.5rem)] has-[[role=menu]]:z-30 w-60 shrink-0 flex-col rounded-4xl bg-frame p-3 text-frame-fg shadow-card lg:flex xl:w-[17.5rem]">
         <Link href="/" aria-label="Wisp home" className="flex h-14 items-center self-start rounded-xl px-2.5">
           <Logo tone="frame" />
         </Link>
@@ -120,15 +189,13 @@ export function SitePanel({ page }: { page: SitePage }) {
             </li>
           </ul>
         </nav>
-        {offer && (
-          <Link href="/signup" className={buttonClass({ variant: "light", className: "mb-2 h-12 animate-fade-in" })}>
-            Create your chatbot
-          </Link>
-        )}
+        <Suspense fallback={null}>
+          <MainAction person={person} offer={offer} />
+        </Suspense>
         <div className="flex items-center gap-1 rounded-2xl bg-frame-2 p-1.5">
-          <Link href="/login" className={cn(ROW, "h-11 flex-1 font-[580] text-frame-fg hover:bg-white/15")}>
-            <LogIn className="size-5 shrink-0" strokeWidth={2} aria-hidden /> Sign in
-          </Link>
+          <Suspense fallback={<span className="flex-1" />}>
+            <PanelAccount person={person} />
+          </Suspense>
           <ThemeToggle tone="frame" className="size-11" />
         </div>
       </aside>
@@ -141,21 +208,13 @@ export function SitePanel({ page }: { page: SitePage }) {
               { href: "/#pricing", label: "Pricing", Icon: CreditCard, on: false },
             ]
         )
-          .concat([
-            { href: "/docs", label: "API", Icon: CodeXml, on: page === "docs" },
-            { href: "/login", label: "Sign in", Icon: LogIn, on: false },
-          ])
+          .concat([{ href: "/docs", label: "API", Icon: CodeXml, on: page === "docs" }])
           .map(({ href, label, Icon, on }) => (
-            <Link
-              key={label}
-              href={href}
-              aria-current={on ? (page === "docs" ? "page" : "location") : undefined}
-              className={cn("flex h-[3.25rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] leading-none transition-colors", on ? ON : "font-[480] text-frame-fg-2")}
-            >
-              <Icon className="size-5" strokeWidth={2} aria-hidden />
-              {label}
-            </Link>
+            <Tab key={label} href={href} label={label} icon={<Icon className="size-5" strokeWidth={2} aria-hidden />} current={on ? (page === "docs" ? "page" : "location") : undefined} />
           ))}
+        <Suspense fallback={<span className="flex-1" />}>
+          <AccountTab person={person} />
+        </Suspense>
       </nav>
     </>
   );

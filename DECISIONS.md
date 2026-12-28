@@ -135,6 +135,12 @@ Card entry and Checkout are hosted by Stripe (no card data touches the app). The
 
 An early version also bounced `/login` → `/app` when a session cookie existed. A cookie that exists but is invalid (database reset, expired session) then loops: `/login` → `/app` → `requireUser` → `/login` … Proxy now only guards `/app/*`; validity is decided where the database is.
 
+## The public pages know who is signed in
+
+They used not to ask: their menu always said "Sign in", and whoever followed the link from their chatbot's API page to the API reference seemed to have been signed out. Now they ask the database (`currentPerson()` in `lib/person.ts`), and not only whether there is a cookie, for the reason above.
+
+The pages are still prerendered. Only what depends on the person streams in: the foot of the menu, and where the "Create your chatbot" buttons lead. Until then the foot of the menu stays empty, so "Sign in" never shows to someone who is signed in. `/login` and `/signup` send such a person on, which can't loop, because `/app` asks the same question. If the database is down, everybody is a visitor and the pages stay up.
+
 ## One `.env` at the repository root
 
 Docker Compose and `npm run dev` used to read different files (`./.env` vs `web/.env`), which made "I set the key but the app still says mock" a real failure mode. Now there is one file: Compose passes it to the containers with `env_file`, the npm scripts go through `scripts/with-env.mjs`, and the Go worker loads it too. Real environment variables win over the file, and the server logs the effective configuration at startup with warnings (key missing, unknown provider, a key that is being ignored).

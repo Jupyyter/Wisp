@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowUp, FileText, Globe, Headset, MessageSquare, TextQuote } from "lucide-react";
 import { CustomerAvatar } from "@/components/app/customer-avatar";
 import { ChatbotPicture } from "@/components/chatbot-picture";
@@ -10,11 +11,28 @@ import { buttonClass } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { CodeBlock } from "@/components/ui/code-block";
 import { tintOf } from "@/lib/hue";
+import { landing } from "@/lib/navigation";
+import { currentPerson } from "@/lib/person";
 import { cn } from "@/lib/utils";
 
 const CARD = "rounded-4xl bg-bg shadow-card";
 const HEADING = "title text-[clamp(1.875rem,3.6vw,3rem)] text-fg";
 const LEAD = "text-lg leading-relaxed text-fg-2";
+
+type StartProps = { visitor: string; member: string; className: string; children: React.ReactNode };
+
+/** A button that begins with making an account. Someone who is signed in goes straight to what it says. */
+function StartLink({ visitor, member, ...button }: StartProps) {
+  return (
+    <Suspense fallback={<Link href={visitor} {...button} />}>
+      <PersonalLink visitor={visitor} member={member} {...button} />
+    </Suspense>
+  );
+}
+
+async function PersonalLink({ visitor, member, ...button }: StartProps) {
+  return <Link href={(await currentPerson()) ? member : visitor} {...button} />;
+}
 
 export default function LandingPage() {
   return (
@@ -28,9 +46,11 @@ export default function LandingPage() {
               Wisp turns your help center, PDFs and docs into a support chatbot for your website. It answers only from what you have written, and brings in a person when it should.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <Link href="/signup" data-main-action className={buttonClass({ variant: "light", size: "lg" })}>
-                Create your chatbot
-              </Link>
+              <span data-main-action className="flex">
+                <StartLink visitor="/signup" member="/app?new=chatbot" className={buttonClass({ variant: "light", size: "lg" })}>
+                  Create your chatbot
+                </StartLink>
+              </span>
               <span className="text-base">Free to start, no card needed.</span>
             </div>
             <div className="-mx-2 mt-10 flex justify-end gap-3 sm:gap-4 xl:absolute xl:bottom-0 xl:right-10 xl:mt-0 2xl:right-14" aria-hidden>
@@ -128,14 +148,14 @@ data: {"messageId":"c91a..."}`}
             className="mt-7"
             actions={{
               free: (
-                <Link href="/signup" className={buttonClass({ variant: "outline", size: "lg", className: "w-full" })}>
+                <StartLink visitor="/signup" member="/app" className={buttonClass({ variant: "outline", size: "lg", className: "w-full" })}>
                   Start free
-                </Link>
+                </StartLink>
               ),
               pro: (
-                <Link href="/signup?plan=pro" className={buttonClass({ variant: "light", size: "lg", className: "w-full" })}>
+                <StartLink visitor="/signup?plan=pro" member={landing(null, "pro")} className={buttonClass({ variant: "light", size: "lg", className: "w-full" })}>
                   Choose Pro
-                </Link>
+                </StartLink>
               ),
             }}
           />

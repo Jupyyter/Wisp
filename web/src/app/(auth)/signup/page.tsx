@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { socialProviders } from "@/lib/env";
+import { landing } from "@/lib/navigation";
+import { currentPerson } from "@/lib/person";
 import { toPlanId } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -24,6 +27,9 @@ export default function SignupPage({ searchParams }: { searchParams: SearchParam
 
 async function SignupForm({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
+  const plan = toPlanId(typeof sp.plan === "string" ? sp.plan : null);
   await connection();
-  return <AuthForm mode="signup" plan={toPlanId(typeof sp.plan === "string" ? sp.plan : null)} providers={socialProviders()} />;
+  // Someone who is signed in already goes where the form would have led.
+  if (await currentPerson()) redirect(landing(typeof sp.next === "string" ? sp.next : null, plan));
+  return <AuthForm mode="signup" plan={plan} providers={socialProviders()} />;
 }

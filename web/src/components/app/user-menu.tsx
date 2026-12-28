@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronsUpDown, Gauge, LogOut, UserRound } from "lucide-react";
 import { openAccount, type AccountTab } from "@/components/app/account-store";
@@ -57,6 +58,9 @@ export function useDismiss(open: boolean, close: () => void) {
  * not here.
  *   variant="panel"  full row at the foot of the menu (name and plan); opens upwards
  *   variant="round"  the picture only, at the top of a phone's screen; opens downwards
+ * The public pages show it too, with `away`: the account popup is part of the
+ * dashboard, so from there it opens on the way in. The open menu also lies
+ * lower there, over the button above it.
  */
 export function UserMenu({
   name,
@@ -64,13 +68,16 @@ export function UserMenu({
   image,
   plan,
   variant = "panel",
+  away = false,
 }: {
   name: string;
   email: string;
   image?: string | null;
   plan: PlanId;
   variant?: "panel" | "round";
+  away?: boolean;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
@@ -86,7 +93,8 @@ export function UserMenu({
 
   function show(tab: AccountTab) {
     setOpen(false);
-    openAccount(tab);
+    if (away) router.push(`/app?account=${tab}`);
+    else openAccount(tab);
   }
 
   const item = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] text-fg transition-colors hover:bg-brand-soft hover:text-brand-text";
@@ -122,7 +130,7 @@ export function UserMenu({
           role="menu"
           className={cn(
             "popup on-stage absolute z-40 w-64 animate-fade-in rounded-3xl bg-bg p-2 text-fg shadow-pop",
-            variant === "panel" ? "bottom-full -left-1.5 mb-4" : "right-0 top-12",
+            variant === "panel" ? cn("bottom-full -left-1.5", away ? "mb-2" : "mb-4") : "right-0 top-12",
           )}
         >
           <div className="border-b border-line px-3 pb-3 pt-2">
