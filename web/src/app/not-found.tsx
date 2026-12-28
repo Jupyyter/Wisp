@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChatbotFace } from "@/components/chatbot-picture";
-import { ACME } from "@/components/landing-cast";
+import { LARCH } from "@/components/landing-cast";
 import { SiteShell } from "@/components/site-shell";
 import { buttonClass } from "@/components/ui/button";
 
@@ -15,7 +15,7 @@ export default function NotFound() {
         <Link href="/" className={buttonClass({ variant: "light", size: "lg", className: "mt-8 self-start" })}>
           Go to the home page
         </Link>
-        <ChatbotFace face={ACME.face} className="-mb-14 ml-auto mt-auto size-72 overflow-visible sm:size-96" />
+        <ChatbotFace face={LARCH.face} className="-mb-14 ml-auto mt-auto size-72 overflow-visible sm:size-96" />
       </main>
     </SiteShell>
   );

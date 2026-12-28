@@ -31,7 +31,7 @@ export default function DemoPage({ searchParams }: { searchParams: SearchParams 
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-5">
             <span className="flex items-center gap-2.5 font-semibold">
-              <span className="size-5 rounded-[5px] bg-fg" /> Acme Cloud
+              <span className="size-5 rounded-[5px] bg-fg" /> Larch
             </span>
             <div className="flex items-center gap-5 text-sm text-fg-3">
               <span className="hidden sm:inline">Product</span>

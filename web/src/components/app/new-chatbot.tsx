@@ -79,7 +79,7 @@ function NewChatbotForm({ look, limit, onCreated, cancel }: FormProps) {
 
       <div className="mt-5 space-y-4">
         <Field label="Name" hint="Your customers see it at the top of the chat. You can change it later.">
-          <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="off" placeholder="Acme Help" disabled={Boolean(limit)} data-autofocus />
+          <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoComplete="off" placeholder="Larch Help" disabled={Boolean(limit)} data-autofocus />
         </Field>
         {limit && (
           <Notice tone="warn">

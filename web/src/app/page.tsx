@@ -3,7 +3,7 @@ import { ArrowUp, FileText, Globe, Headset, MessageSquare, TextQuote } from "luc
 import { CustomerAvatar } from "@/components/app/customer-avatar";
 import { ChatbotPicture } from "@/components/chatbot-picture";
 import { HeroScene } from "@/components/hero-scene";
-import { ACME, CAST } from "@/components/landing-cast";
+import { CAST, LARCH } from "@/components/landing-cast";
 import { PlanCards } from "@/components/plan-cards";
 import { SiteShell } from "@/components/site-shell";
 import { buttonClass } from "@/components/ui/button";
@@ -172,7 +172,7 @@ const TILE = "flex size-9 shrink-0 items-center justify-center rounded-[0.6875re
 function Sources() {
   const rows = [
     { icon: <FileText strokeWidth={2.1} />, hue: 22, name: "refund-policy.pdf", passages: "3 passages" },
-    { icon: <Globe strokeWidth={2.1} />, hue: 240, name: "docs.acme.example", passages: "12 passages" },
+    { icon: <Globe strokeWidth={2.1} />, hue: 240, name: "docs.larch.example", passages: "12 passages" },
     { icon: <TextQuote strokeWidth={2.1} />, hue: 310, name: "Holiday hours", passages: null },
   ];
   return (
@@ -227,7 +227,7 @@ function Snippet() {
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-2 rounded-full bg-line-strong" />
         ))}
-        <span className="ml-2 text-[13px] text-fg-3">www.acme.example</span>
+        <span className="ml-2 text-[13px] text-fg-3">www.larch.example</span>
       </div>
       <code className="m-3 block rounded-xl bg-code px-4 py-3 font-mono text-[12.5px] leading-6 text-code-fg [overflow-wrap:anywhere]">
         <span className="tok-tag">&lt;script</span> <span className="tok-attr">src</span>=<span className="tok-str">&quot;…/widget.js&quot;</span>{" "}
@@ -274,7 +274,7 @@ function InboxScene() {
       <div className="wallpaper inside overflow-hidden rounded-4xl shadow-card">
         <div className="space-y-4 px-4 py-7 sm:px-7">
           <Line picture={<CustomerAvatar seed={me} channel="widget" className="size-9" />}>I lost my old email address. Can you move my account to a new one?</Line>
-          <Line right picture={<ChatbotPicture {...ACME} className="size-9 shadow-soft" />} className="bg-bubble text-bubble-fg">
+          <Line right picture={<ChatbotPicture {...LARCH} className="size-9 shadow-soft" />} className="bg-bubble text-bubble-fg">
             I can&apos;t change that myself, so I&apos;ve asked a teammate to join. They&apos;ll reply right here.
           </Line>
           <p className="mx-auto w-fit rounded-full bg-human px-4 py-1.5 text-[15px] font-[600] text-human-fg shadow-soft">Ana took over</p>

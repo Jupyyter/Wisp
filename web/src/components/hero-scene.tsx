@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FileText, Headset } from "lucide-react";
 import { ChatbotPicture } from "@/components/chatbot-picture";
-import { ACME } from "@/components/landing-cast";
+import { LARCH } from "@/components/landing-cast";
 import { Knot } from "@/components/ui/knot";
 import { ThreadLink } from "@/components/ui/thread";
 import { cn } from "@/lib/utils";
@@ -84,9 +84,9 @@ export function HeroScene() {
       {/* The widget, as a visitor sees it */}
       <div data-thread-clip className="relative z-10 flex min-h-[25rem] w-full max-w-[25rem] flex-col self-start overflow-hidden rounded-[20px] bg-sheet text-fg shadow-pop xl:min-h-[27rem]">
         <div className="flex items-center gap-3 bg-card px-4 py-3.5 text-white">
-          <ChatbotPicture {...ACME} on="accent" className="size-10" />
+          <ChatbotPicture {...LARCH} on="accent" className="size-10" />
           <span>
-            <span className="block text-[15px] font-[650] leading-tight">Acme Assistant</span>
+            <span className="block text-[15px] font-[650] leading-tight">Larch Assistant</span>
             <span className="mt-0.5 block text-[13px] leading-tight">Online</span>
           </span>
         </div>
@@ -163,7 +163,7 @@ export function HeroScene() {
               Some banks take longer to show them.
             </p>
             <p className="pt-2 text-xl font-semibold sm:text-2xl">How to ask for one</p>
-            <p>Write to billing@acme.example with your invoice number, or open Billing and choose Request a refund next to the invoice.</p>
+            <p>Write to billing@larch.example with your invoice number, or open Billing and choose Request a refund next to the invoice.</p>
           </div>
         </figure>
       </div>

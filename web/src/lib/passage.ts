@@ -23,7 +23,7 @@ function stems(text: string): Set<string> {
 /** Splits a text into sentences. Joined together again they give exactly the same text. */
 export function sentences(text: string): string[] {
   return text.match(/[^.!?\n]+(?:[.!?]+(?=["')\]]*(?:\s|$))["')\]]*|[.!?](?=\S)|\n+|$)\s*/g)?.reduce<string[]>((out, piece) => {
-    // "acme.example" or "v1.2" is not the end of a sentence: glue it back to what came before.
+    // "larch.example" or "v1.2" is not the end of a sentence: glue it back to what came before.
     const previous = out[out.length - 1];
     if (previous && /[.!?]$/.test(previous)) out[out.length - 1] = previous + piece;
     else out.push(piece);

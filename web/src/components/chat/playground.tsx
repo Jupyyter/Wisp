@@ -41,7 +41,7 @@ export function Playground({
   questions,
 }: {
   chatbot: Look & { id: string; name: string; greeting: string };
-  /** The chatbot's address, e.g. /app/acme (for links into the knowledge base and inbox). */
+  /** The chatbot's address, e.g. /app/larch (for links into the knowledge base and inbox). */
   base: string;
   /** What is indexed and can be answered from. */
   sources: { id: string; name: string; type: string }[];
